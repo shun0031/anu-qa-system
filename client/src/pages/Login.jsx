@@ -11,8 +11,9 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { Lock, User, AlertCircle, ArrowRight, ShieldCheck, Eye, EyeOff, HelpCircle } from 'lucide-react';
+import { Lock, User, AlertCircle, ArrowRight, ShieldCheck, Eye, EyeOff, HelpCircle, QrCode } from 'lucide-react';
 import ThemeSelector from '../components/ThemeSelector';
+import QRCodeModal from '../components/QRCodeModal';
 import logoImg from '../assets/logo.png';
 
 const Login = () => {
@@ -21,6 +22,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const { login } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -41,8 +43,17 @@ const Login = () => {
 
   return (
     <div className={`min-h-screen ${theme.bg} flex flex-col justify-center py-8 px-4 sm:py-12 sm:px-6 lg:px-8 transition-colors duration-200 relative`}>
-      {/* ปุ่มสลับธีมมุมขวาบน */}
-      <div className="absolute top-3 right-3 sm:top-6 sm:right-6 z-10">
+      {/* ปุ่มเครื่องมือมุมขวาบน (สแกน QR Code + เปลี่ยนธีมสี) */}
+      <div className="absolute top-3 right-3 sm:top-6 sm:right-6 z-10 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setQrOpen(true)}
+          className="p-2 sm:px-3 sm:py-2 bg-white/90 hover:bg-white text-slate-800 hover:text-blue-600 rounded-xl border border-slate-300 shadow-xs flex items-center gap-1.5 text-xs font-bold transition backdrop-blur-xs"
+          title="สแกน QR Code สำหรับเข้าใช้งานผ่านมือถือ"
+        >
+          <QrCode className="w-4 h-4 text-blue-600 stroke-[2.2]" />
+          <span className="hidden sm:inline">สแกน QR Code</span>
+        </button>
         <ThemeSelector />
       </div>
 
@@ -147,7 +158,17 @@ const Login = () => {
           </form>
 
           {/* ส่วนข้อมูลติดต่อและช่วยเหลือผู้ใช้งาน */}
-          <div className="mt-6 pt-5 border-t border-slate-200">
+          <div className="mt-6 pt-5 border-t border-slate-200 space-y-3">
+            {/* ปุ่มเปิด QR Code บนมือถือ */}
+            <button
+              type="button"
+              onClick={() => setQrOpen(true)}
+              className="w-full py-2.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 hover:border-blue-300 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs group"
+            >
+              <QrCode className="w-4 h-4 text-blue-600 group-hover:scale-110 transition-transform stroke-[2.2]" />
+              <span>สแกน QR Code เพื่อเปิดใช้งานบนมือถือ</span>
+            </button>
+
             <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600">
               <HelpCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
               <div className="text-xs leading-relaxed font-semibold">
@@ -158,7 +179,7 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="mt-4 text-center">
+            <div className="text-center pt-1">
               <span className="text-[11px] font-bold text-slate-400 inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 ระบบจัดเก็บข้อมูลบนคลาวด์ถาวรตามมาตรฐานความปลอดภัย
@@ -167,6 +188,9 @@ const Login = () => {
           </div>
         </div>
       </div>
+
+      {/* หน้าต่างแสดง QR Code สำหรับมือถือ */}
+      <QRCodeModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
     </div>
   );
 };

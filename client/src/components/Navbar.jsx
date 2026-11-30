@@ -14,15 +14,17 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { User, LogOut, Shield, Award, Menu, X, ChevronDown, Check } from 'lucide-react';
+import { User, LogOut, Shield, Award, Menu, X, ChevronDown, Check, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ThemeSelector from './ThemeSelector';
+import QRCodeModal from './QRCodeModal';
 import logoImg from '../assets/logo.png';
 
 const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen }) => {
   const { user, logout, roles, activeRole, switchActiveRole } = useAuth();
   const { theme } = useTheme();
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   // สไตล์และชื่อย่อของแต่ละบทบาท
   const getRoleInfo = (roleName) => {
@@ -98,8 +100,18 @@ const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen }) => {
           </Link>
         </div>
 
-        {/* ฝั่งขวา: ปุ่มเปลี่ยนธีม + ข้อมูลผู้ใช้ + ปุ่มออกจากระบบ */}
-        <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+        {/* ฝั่งขวา: ปุ่มเปลี่ยนธีม + ปุ่ม QR Code + ข้อมูลผู้ใช้ + ปุ่มออกจากระบบ */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+          {/* ปุ่มเปิด QR Code สำหรับมือถือ */}
+          <button
+            onClick={() => setQrModalOpen(true)}
+            className="p-1.5 sm:px-2.5 sm:py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-blue-600 border border-slate-300 rounded-xl transition shadow-xs flex items-center gap-1.5"
+            title="แสดง QR Code สำหรับเปิดใช้งานบนสมาร์ตโฟน"
+          >
+            <QrCode className="w-4 h-4 text-blue-600 stroke-[2.2]" />
+            <span className="hidden md:inline text-xs font-bold">QR Code</span>
+          </button>
+
           {/* ปุ่มเปลี่ยนธีมสีด่วน */}
           <ThemeSelector />
 
@@ -178,6 +190,9 @@ const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen }) => {
           )}
         </div>
       </div>
+
+      {/* หน้าต่างแสดง QR Code สำหรับสแกนเข้าใช้งานบนมือถือ */}
+      <QRCodeModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} />
     </header>
   );
 };
