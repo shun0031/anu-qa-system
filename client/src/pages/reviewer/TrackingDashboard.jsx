@@ -44,16 +44,16 @@ import StatusBadge from '../../components/StatusBadge';
 import logoImg from '../../assets/logo.png';
 import { downloadElementAsPDF } from '../../utils/pdfExport';
 
-// รายชื่อหมวดเกณฑ์มาตรฐาน AUN-QA Version 4.0 ทั้ง 8 หมวด
+// รายชื่อหมวดเกณฑ์มาตรฐาน AUN-QA Version 4.0 ทั้ง 8 หมวด (รวม 53 หัวข้อย่อย)
 const AUN_QA_CATEGORIES = [
-  { no: 1, name: 'ผลลัพธ์การเรียนรู้ที่คาดหวัง (Expected Learning Outcomes)', short: 'ELOs' },
-  { no: 2, name: 'โครงสร้างและเนื้อหาหลักสูตร (Programme Structure & Content)', short: 'โครงสร้างหลักสูตร' },
-  { no: 3, name: 'กลยุทธ์การจัดการเรียนการสอน (Teaching & Learning Approach)', short: 'การเรียนการสอน' },
-  { no: 4, name: 'การประเมินผลผู้เรียน (Student Assessment)', short: 'การประเมินผู้เรียน' },
-  { no: 5, name: 'คุณภาพบุคลากรสายวิชาการ (Academic Staff)', short: 'อาจารย์ผู้สอน' },
-  { no: 6, name: 'การบริการและการสนับสนุนนักศึกษา (Student Support Services)', short: 'การสนับสนุนนักศึกษา' },
-  { no: 7, name: 'สิ่งอำนวยความสะดวกและโครงสร้างพื้นฐาน (Facilities & Infrastructure)', short: 'สิ่งอำนวยความสะดวก' },
-  { no: 8, name: 'ผลลัพธ์และการปรับปรุงคุณภาพอย่างต่อเนื่อง (Output & Outcomes)', short: 'ผลลัพธ์และการพัฒนา' }
+  { no: 1, name: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตร (Expected Learning Outcomes)', short: 'ELOs (5 หัวข้อย่อย)' },
+  { no: 2, name: 'โครงสร้างและเนื้อหาของหลักสูตร (Programme Structure and Content)', short: 'โครงสร้างหลักสูตร (7 หัวข้อย่อย)' },
+  { no: 3, name: 'แนวทางการจัดการเรียนและการสอน (Teaching and Learning Approach)', short: 'การเรียนการสอน (6 หัวข้อย่อย)' },
+  { no: 4, name: 'การวัดผลและประเมินผลนักศึกษา (Student Assessment)', short: 'การวัดและประเมินผล (7 หัวข้อย่อย)' },
+  { no: 5, name: 'คุณภาพของบุคลากรสายวิชาการ (Academic Staff)', short: 'บุคลากรสายวิชาการ (8 หัวข้อย่อย)' },
+  { no: 6, name: 'การส่งเสริมและให้บริการแก่นักศึกษา (Student Support Services)', short: 'บริการนักศึกษา (6 หัวข้อย่อย)' },
+  { no: 7, name: 'โครงสร้างพื้นฐานและสิ่งอำนวยความสะดวกต่างๆ (Facilities and Infrastructure)', short: 'โครงสร้างพื้นฐาน (9 หัวข้อย่อย)' },
+  { no: 8, name: 'ผลผลิตและผลลัพธ์ตามเกณฑ์ AUN-QA (Output and Outcomes)', short: 'ผลผลิตและผลลัพธ์ (5 หัวข้อย่อย)' }
 ];
 
 const TrackingDashboard = () => {

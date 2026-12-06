@@ -25,6 +25,7 @@ const User = require('../models/User');
 const Criteria = require('../models/Criteria');
 const AunqaRecord = require('../models/AunqaRecord');
 const { restoreDbFromFile, saveDbToFile } = require('../utils/dbStorage');
+const { AUNQA_V4_CRITERIA } = require('./aunqaCriteriaV4');
 
 const seedInitialData = async () => {
   try {
@@ -170,106 +171,10 @@ const seedInitialData = async () => {
       status: 'active'
     });
 
-    // 6. สร้างเกณฑ์ AUN-QA Version 4.0 ทั้ง 8 หมวด
+    // 6. สร้างเกณฑ์ AUN-QA Version 4.0 ครบทั้ง 8 หมวด (53 หัวข้อย่อย)
     const currentYear = '2567';
-    const criteriaList = [
-      // หมวดที่ 1: ผลการเรียนรู้ที่คาดหวัง (Expected Learning Outcomes)
-      {
-        criteria_no: '1.1',
-        criteria_name: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตร (ELOs) มีความชัดเจน สอดคล้องกับวิสัยทัศน์ พันธกิจ',
-        description: 'วัตถุประสงค์ของหลักสูตรและผลการเรียนรู้ที่คาดหวังได้รับการกำหนดอย่างชัดเจนและสอดคล้องกับวิสัยทัศน์ พันธกิจ และเป้าหมายเชิงยุทธศาสตร์ของมหาวิทยาลัย'
-      },
-      {
-        criteria_no: '1.2',
-        criteria_name: 'ELOs ครอบคลุมทั้ง Generic Skills และ Subject-specific Skills',
-        description: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตรครอบคลุมทั้งทักษะทั่วไป (ความรอบรู้ ทักษะทางปัญญา ทักษะดิจิทัล) และทักษะเฉพาะทางวิชาชีพด้านคอมพิวเตอร์'
-      },
-      {
-        criteria_no: '1.3',
-        criteria_name: 'การสื่อสารและเผยแพร่ ELOs สู่ผู้มีส่วนได้ส่วนเสีย',
-        description: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตรได้รับการสื่อสาร ถ่ายทอด และรับรู้โดยนักศึกษา คณาจารย์ บุคลากร และผู้มีส่วนได้ส่วนเสียภายนอก'
-      },
-      // หมวดที่ 2: โครงสร้างและเนื้อหาหลักสูตร (Programme Structure and Content)
-      {
-        criteria_no: '2.1',
-        criteria_name: 'โครงสร้างหลักสูตรและแผนการศึกษามีความทันสมัย',
-        description: 'โครงสร้างหลักสูตรมีการออกแบบให้เนื้อหาวิชาการมีความทันสมัย มีลำดับการเรียนรู้ตามแผนการศึกษา และส่งเสริมการบรรลุ ELOs'
-      },
-      {
-        criteria_no: '2.2',
-        criteria_name: 'การบูรณาการหลักสูตรกับความต้องการของตลาดแรงงานดิจิทัล',
-        description: 'หลักสูตรมีการบูรณาการความรู้เทคโนโลยีคอมพิวเตอร์ที่ตอบสนองความต้องการของภาคอุตสาหกรรมและมาตรฐานวิชาชีพ'
-      },
-      // หมวดที่ 3: กลยุทธ์การจัดการเรียนการสอน (Teaching and Learning Approach)
-      {
-        criteria_no: '3.1',
-        criteria_name: 'ปรัชญาการจัดการเรียนการสอนแบบเน้นผู้เรียนเป็นสำคัญ (Student-Centered Learning)',
-        description: 'หลักสูตรนำรูปแบบการสอน Active Learning, Problem-based Learning, และ Project-based Learning มาใช้อย่างเหมาะสม'
-      },
-      {
-        criteria_no: '3.2',
-        criteria_name: 'การส่งเสริมทักษะการเรียนรู้ตลอดชีวิตและการคิดเชิงนวัตกรรม',
-        description: 'กิจกรรมการเรียนรู้ส่งเสริมให้นักศึกษาค้นคว้าด้วยตนเอง มีทักษะการแก้ปัญหา และพัฒนาโครงงานนวัตกรรม'
-      },
-      // หมวดที่ 4: การประเมินผลผู้เรียน (Student Assessment)
-      {
-        criteria_no: '4.1',
-        criteria_name: 'ระบบและเกณฑ์การประเมินผลผู้เรียนมีความสอดคล้องกับ ELOs',
-        description: 'การวัดและประเมินผลผู้เรียนในแต่ละรายวิชาใช้เกณฑ์ Rubrics ที่ชัดเจน และสามารถสะท้อนผลสัมฤทธิ์ของ ELOs ได้'
-      },
-      {
-        criteria_no: '4.2',
-        criteria_name: 'การให้ข้อมูลย้อนกลับ (Constructive Feedback) แก่นักศึกษาอย่างทันเวลา',
-        description: 'อาจารย์ผู้สอนมีกระบวนการให้ข้อเสนอแนะและสะท้อนผลการประเมินเพื่อการพัฒนาแก่นักศึกษาอย่างสม่ำเสมอ'
-      },
-      // หมวดที่ 5: คุณภาพบุคลากรสายวิชาการ (Academic Staff)
-      {
-        criteria_no: '5.1',
-        criteria_name: 'การวางแผนและการบริหารจัดการอาจารย์ผู้สอน',
-        description: 'อัตราส่วนอาจารย์ต่อนักศึกษา ความเชี่ยวชาญ และภาระงานมีความเหมาะสมต่อการจัดการเรียนการสอน'
-      },
-      {
-        criteria_no: '5.2',
-        criteria_name: 'การส่งเสริมและพัฒนาศักยภาพอาจารย์ (Faculty Development)',
-        description: 'อาจารย์ได้รับการส่งเสริมให้เข้าอบรมทางวิชาการ การพัฒนาทักษะด้านเทคโนโลยี และการขอตำแหน่งทางวิชาการ'
-      },
-      // หมวดที่ 6: การบริการและการสนับสนุนนักศึกษา (Student Support Services)
-      {
-        criteria_no: '6.1',
-        criteria_name: 'ระบบการให้คำปรึกษาทางวิชาการและแนะแนวการทำงาน',
-        description: 'มีระบบอาจารย์ที่ปรึกษา การจัดกิจกรรมติว การเตรียมความพร้อมทางวิชาการ และการฝึกงาน/สหกิจศึกษา'
-      },
-      {
-        criteria_no: '6.2',
-        criteria_name: 'การดูแลสวัสดิการ สุขภาวะ และกิจกรรมพัฒนานักศึกษา',
-        description: 'บริการด้านทุนการศึกษา สุขอนามัย การให้คำปรึกษาด้านสุขภาพจิต และกิจกรรมเสริมทักษะนอกห้องเรียน'
-      },
-      // หมวดที่ 7: สิ่งอำนวยความสะดวกและโครงสร้างพื้นฐาน (Facilities and Infrastructure)
-      {
-        criteria_no: '7.1',
-        criteria_name: 'สิ่งอำนวยความสะดวก ห้องปฏิบัติการ และระบบคอมพิวเตอร์',
-        description: 'มีห้องปฏิบัติการคอมพิวเตอร์ อุปกรณ์ฮาร์ดแวร์ ซอฟต์แวร์ลิขสิทธิ์ และระบบเครือข่ายอินเทอร์เน็ตความเร็วสูงที่พร้อมใช้งาน'
-      },
-      {
-        criteria_no: '7.2',
-        criteria_name: 'แหล่งทรัพยากรการเรียนรู้และห้องสมุดดิจิทัล',
-        description: 'การเข้าถึงฐานข้อมูลงานวิจัย หนังสืออิเล็กทรอนิกส์ (e-Books) และเครื่องมือดิจิทัลสำหรับการเรียนการสอน'
-      },
-      // หมวดที่ 8: ผลผลิตและผลลัพธ์ (Output and Outcomes)
-      {
-        criteria_no: '8.1',
-        criteria_name: 'อัตราการคงอยู่และการสำเร็จการศึกษาตามระยะเวลา',
-        description: 'การติดตามและวิเคราะห์ข้อมูลอัตราการคงอยู่ของนักศึกษา อัตราการตกออก และอัตราการสำเร็จการศึกษา'
-      },
-      {
-        criteria_no: '8.2',
-        criteria_name: 'อัตราการได้งานทำและความพึงพอใจของผู้ใช้บัณฑิต',
-        description: 'การสำรวจภาวะการมีงานทำ เงินเดือนเฉลี่ยเริ่มต้น และการประเมินความพึงพอใจของนายจ้างต่อสมรรถนะของบัณฑิต'
-      }
-    ];
-
     const createdCriteria = await Criteria.insertMany(
-      criteriaList.map(item => ({
+      AUNQA_V4_CRITERIA.map(item => ({
         course_id: course._id,
         academic_year: currentYear,
         criteria_no: item.criteria_no,
@@ -278,10 +183,12 @@ const seedInitialData = async () => {
       }))
     );
 
+    const findCritId = (no) => createdCriteria.find(c => c.criteria_no === no)?._id;
+
     // 7. สร้างตัวอย่างบันทึก AunqaRecord ในแต่ละสถานะ (Confirmed, Submitted, Returned, Draft)
     // ตัวอย่างที่ 1: สถานะ confirmed (ยืนยันแล้ว มีหลักฐานครบ)
     await AunqaRecord.create({
-      criteria_id: createdCriteria[0]._id,
+      criteria_id: findCritId('1.1'),
       course_id: course._id,
       academic_year: currentYear,
       description: 'หลักสูตรได้ดำเนินการทบทวน ELOs ร่วมกับคณะกรรมการบริหารหลักสูตรและผู้ทรงคุณวุฒิภายนอก เมื่อวันที่ 15 พฤษภาคม 2567 โดยสอดคล้องกับแผนยุทธศาสตร์คณะวิทยาศาสตร์และเทคโนโลยี และได้เผยแพร่ผ่านเว็บไซต์หลักสูตรและคู่มือนักศึกษาใหม่',
@@ -336,7 +243,7 @@ const seedInitialData = async () => {
 
     // ตัวอย่างที่ 2: สถานะ submitted (อาจารย์ส่งแล้ว รอการตรวจ)
     await AunqaRecord.create({
-      criteria_id: createdCriteria[3]._id,
+      criteria_id: findCritId('2.1'),
       course_id: course._id,
       academic_year: currentYear,
       description: 'หลักสูตรได้ปรับปรุงเนื้อหารายวิชาหมวดเทคโนโลยี AI, Cloud Computing, และ Web Architecture ให้ทันสมัย มีแผนการศึกษา 4 ปีที่ระบุวิชาบังคับก่อนชัดเจน เพื่อให้นักศึกษาสามารถเรียนรู้ตามลำดับขั้นได้มีประสิทธิภาพ',
@@ -366,7 +273,7 @@ const seedInitialData = async () => {
 
     // ตัวอย่างที่ 3: สถานะ returned (กรรมการส่งกลับให้อาจารย์แนบหลักฐานใหม่ ตามภาพที่ 3)
     await AunqaRecord.create({
-      criteria_id: createdCriteria[5]._id,
+      criteria_id: findCritId('3.1'),
       course_id: course._id,
       academic_year: currentYear,
       description: 'มีการใช้การจัดการเรียนการสอนแบบ Active Learning ในรายวิชาการพัฒนาเว็บแอปพลิเคชันและวิศวกรรมซอฟต์แวร์ โดยมอบหมายโปรเจกต์จริงให้แก่นักศึกษา',
@@ -408,7 +315,7 @@ const seedInitialData = async () => {
 
     // ตัวอย่างที่ 4: สถานะ draft (อาจารย์กำลังร่าง)
     await AunqaRecord.create({
-      criteria_id: createdCriteria[7]._id,
+      criteria_id: findCritId('4.1'),
       course_id: course._id,
       academic_year: currentYear,
       description: 'อยู่ระหว่างรวบรวมเกณฑ์การประเมิน (Rubrics) ของรายวิชาโครงงานคอมพิวเตอร์',

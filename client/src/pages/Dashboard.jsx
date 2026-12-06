@@ -251,14 +251,14 @@ const Dashboard = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {[
-              { no: '1', title: 'Expected Learning Outcomes', desc: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตร (ELOs)' },
-              { no: '2', title: 'Programme Structure and Content', desc: 'โครงสร้างและเนื้อหาหลักสูตร' },
-              { no: '3', title: 'Teaching and Learning Approach', desc: 'การจัดการเรียนการสอนแบบเน้นผู้เรียน' },
-              { no: '4', title: 'Student Assessment', desc: 'การวัดและประเมินผลผู้เรียน' },
-              { no: '5', title: 'Academic Staff', desc: 'คุณภาพและการพัฒนาบุคลากรสายวิชาการ' },
-              { no: '6', title: 'Student Support Services', desc: 'การบริการและการสนับสนุนนักศึกษา' },
-              { no: '7', title: 'Facilities and Infrastructure', desc: 'ห้องปฏิบัติการคอมพิวเตอร์และสิ่งอำนวยความสะดวก' },
-              { no: '8', title: 'Output and Outcomes', desc: 'ผลผลิต ผลลัพธ์ และอัตราการมีงานทำของบัณฑิต' },
+              { no: '1', title: 'Expected Learning Outcomes', desc: 'ผลการเรียนรู้ที่คาดหวังของหลักสูตร (5 หัวข้อย่อย)' },
+              { no: '2', title: 'Programme Structure and Content', desc: 'โครงสร้างและเนื้อหาของหลักสูตร (7 หัวข้อย่อย)' },
+              { no: '3', title: 'Teaching and Learning Approach', desc: 'แนวทางการจัดการเรียนและการสอน (6 หัวข้อย่อย)' },
+              { no: '4', title: 'Student Assessment', desc: 'การวัดผลและประเมินผลนักศึกษา (7 หัวข้อย่อย)' },
+              { no: '5', title: 'Academic Staff', desc: 'คุณภาพของบุคลากรสายวิชาการ (8 หัวข้อย่อย)' },
+              { no: '6', title: 'Student Support Services', desc: 'การส่งเสริมและให้บริการแก่นักศึกษา (6 หัวข้อย่อย)' },
+              { no: '7', title: 'Facilities and Infrastructure', desc: 'โครงสร้างพื้นฐานและสิ่งอำนวยความสะดวกต่างๆ (9 หัวข้อย่อย)' },
+              { no: '8', title: 'Output and Outcomes', desc: 'ผลผลิตและผลลัพธ์ตามเกณฑ์ AUN-QA (5 หัวข้อย่อย)' },
             ].map((c) => (
               <div
                 key={c.no}
