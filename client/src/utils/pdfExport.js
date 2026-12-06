@@ -5,12 +5,13 @@ import html2pdf from 'html2pdf.js';
  * ฟังก์ชันดาวน์โหลดรายงานเป็นไฟล์ PDF ลงในเครื่องคอมพิวเตอร์หรือโทรศัพท์มือถือทันที
  * ==============================================================================
  * - ทำงานฝั่ง Client-Side 100% รองรับฟอนต์ไทย Sarabun และ Prompt คมชัด
- * - ปรับขนาดหน้ากระดาษและตารางใน Clone DOM ให้พอดี A4 ไม่ตัดขอบขวา
- * - ซ่อนปุ่มโต้ตอบ (.pdf-hide) และแสดงหัว/ท้ายแบบฟอร์มทางการ (.pdf-only) อัตโนมัติ
+ * - Inject CSS Override ลงใน Clone DOM ของ html2canvas (เล็งเป้าภายใน .html2pdf__container)
+ * - แปลง inline-flex badges เป็น inline-block เพื่อป้องกันบั๊กข้อความหาย/ตกบรรทัดใน html2canvas
+ * - แสดงหัว/ท้ายแบบฟอร์มทางการ (.pdf-only) และซ่อนปุ่มโต้ตอบ (.pdf-hide)
  * ==============================================================================
  * @param {HTMLElement|string} target - DOM Element หรือ element ID ที่ต้องการแปลงเป็น PDF
  * @param {string} filename - ชื่อไฟล์ PDF ที่ต้องการ (ไม่ต้องพิมพ์ .pdf)
- * @param {object} customOptions - ตัวเลือกเพิ่มเติม (เช่น orientation: 'portrait' | 'landscape')
+ * @param {object} customOptions - ตัวเลือกเพิ่มเติม (เช่น { orientation: 'landscape' })
  */
 export const downloadElementAsPDF = async (target, filename = 'รายงาน_AUN-QA', customOptions = {}) => {
   const element = typeof target === 'string' ? document.getElementById(target) : target;
@@ -21,9 +22,104 @@ export const downloadElementAsPDF = async (target, filename = 'รายงา�
   }
 
   const isLandscape = customOptions?.jsPDF?.orientation === 'landscape' || customOptions?.orientation === 'landscape';
-  const pdfRenderWidth = isLandscape ? 1200 : 880;
 
   element.setAttribute('data-pdf-target', 'true');
+
+  const pdfOverrideCss = `
+    .html2pdf__container [data-pdf-target="true"],
+    [data-pdf-target="true"].pdf-cloned-root {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 6px !important;
+      background-color: #FFFFFF !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+      font-family: 'Sarabun', sans-serif !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] *,
+    [data-pdf-target="true"].pdf-cloned-root * {
+      font-feature-settings: normal !important;
+      box-sizing: border-box !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-only {
+      display: block !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-hide,
+    .html2pdf__container [data-pdf-target="true"] .no-print {
+      display: none !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .overflow-hidden,
+    .html2pdf__container [data-pdf-target="true"] .overflow-x-auto {
+      overflow: visible !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] table {
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+      font-size: 11px !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] thead {
+      display: table-header-group !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] tr,
+    .html2pdf__container [data-pdf-target="true"] .pdf-avoid-break {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] th,
+    .html2pdf__container [data-pdf-target="true"] td {
+      min-width: 0 !important;
+      max-width: none !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+      vertical-align: top !important;
+      line-height: 1.55 !important;
+      border: 1px solid #CBD5E1 !important;
+      padding: 8px 7px !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] th {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+      font-weight: 800 !important;
+      vertical-align: middle !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .truncate,
+    .html2pdf__container [data-pdf-target="true"] .line-clamp-2,
+    .html2pdf__container [data-pdf-target="true"] .whitespace-nowrap {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      -webkit-line-clamp: unset !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-badge,
+    .html2pdf__container [data-pdf-target="true"] td span.inline-flex,
+    .html2pdf__container [data-pdf-target="true"] .pdf-pill {
+      display: inline-block !important;
+      line-height: 1.45 !important;
+      padding: 3px 8px 5px 8px !important;
+      vertical-align: middle !important;
+      text-align: center !important;
+      white-space: normal !important;
+      box-shadow: none !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-badge-icon {
+      display: none !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-badge-text {
+      display: inline !important;
+      line-height: 1.45 !important;
+      white-space: normal !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] .pdf-comment-box {
+      display: block !important;
+      padding: 6px 8px 8px 8px !important;
+      line-height: 1.55 !important;
+    }
+  `;
 
   const defaultOptions = {
     margin: [10, 10, 12, 10], // ขอบกระดาษเป็นมิลลิเมตร (บน, ขวา, ล่าง, ซ้าย)
@@ -32,64 +128,28 @@ export const downloadElementAsPDF = async (target, filename = 'รายงา�
     html2canvas: {
       scale: 2,
       useCORS: true,
-      letterRendering: true,
+      letterRendering: false,
       logging: false,
       backgroundColor: '#FFFFFF',
-      windowWidth: pdfRenderWidth,
       onclone: (clonedDoc) => {
-        const clonedTarget = clonedDoc.querySelector('[data-pdf-target="true"]');
-        if (!clonedTarget) return;
+        const styleEl = clonedDoc.createElement('style');
+        styleEl.id = 'pdf-export-override-style';
+        styleEl.textContent = pdfOverrideCss;
+        clonedDoc.head.appendChild(styleEl);
 
-        // กำหนดความกว้างคงที่ให้พอดีกับหน้ากระดาษ A4 เพื่อป้องกันตารางล้นหรือโดนตัดขอบขวา
-        clonedTarget.style.width = `${pdfRenderWidth - 40}px`;
-        clonedTarget.style.maxWidth = `${pdfRenderWidth - 40}px`;
-        clonedTarget.style.margin = '0 auto';
-        clonedTarget.style.padding = '16px';
-        clonedTarget.style.backgroundColor = '#FFFFFF';
-        clonedTarget.style.boxShadow = 'none';
-        clonedTarget.style.borderRadius = '12px';
-        clonedTarget.style.overflow = 'visible';
-
-        // แสดงส่วนหัว/ท้ายเอกสารสำหรับ PDF (.pdf-only) และซ่อนปุ่มที่ไม่เกี่ยวกับรายงาน (.pdf-hide, .no-print)
-        clonedTarget.querySelectorAll('.pdf-only').forEach((el) => {
-          el.style.display = 'block';
-        });
-        clonedTarget.querySelectorAll('.pdf-hide, .no-print').forEach((el) => {
-          el.style.display = 'none';
-        });
-
-        // ปลดล็อก overflow เพื่อไม่ให้คอลัมน์ด้านขวาถูกตัดทิ้ง
-        clonedTarget.querySelectorAll('.overflow-hidden, .overflow-x-auto').forEach((el) => {
-          el.style.overflow = 'visible';
-        });
-
-        // ให้ข้อความที่เคยถูกตัดด้วย truncate / line-clamp สามารถตัดบรรทัดได้ครบถ้วนใน PDF
-        clonedTarget.querySelectorAll('.truncate, .line-clamp-2, .whitespace-nowrap').forEach((el) => {
-          if (el.closest('table') || el.closest('[data-pdf-wrap="true"]')) {
-            el.classList.remove('truncate', 'line-clamp-2');
-            el.style.whiteSpace = 'normal';
-            el.style.overflow = 'visible';
-            el.style.textOverflow = 'clip';
-          }
-        });
-
-        // ปรับตารางทั้งหมดให้พอดีความกว้างหน้ากระดาษ และไม่ตัดแถวกลางบรรทัด
-        clonedTarget.querySelectorAll('table').forEach((table) => {
-          table.style.width = '100%';
-          table.style.tableLayout = 'auto';
-          table.style.borderCollapse = 'collapse';
-        });
-
-        clonedTarget.querySelectorAll('th, td').forEach((cell) => {
-          cell.style.minWidth = '0';
-          cell.style.maxWidth = 'none';
-          cell.style.whiteSpace = 'normal';
-          cell.style.wordBreak = 'break-word';
-        });
-
-        clonedTarget.querySelectorAll('tr, .pdf-avoid-break').forEach((row) => {
-          row.style.breakInside = 'avoid';
-          row.style.pageBreakInside = 'avoid';
+        // ปรับ element ที่อยู่ภายใน .html2pdf__container โดยตรง
+        const containerTargets = clonedDoc.querySelectorAll('.html2pdf__container [data-pdf-target="true"]');
+        containerTargets.forEach((clonedTarget) => {
+          clonedTarget.classList.add('pdf-cloned-root');
+          clonedTarget.querySelectorAll('.pdf-only').forEach((el) => {
+            el.style.setProperty('display', 'block', 'important');
+          });
+          clonedTarget.querySelectorAll('.pdf-hide, .no-print').forEach((el) => {
+            el.style.setProperty('display', 'none', 'important');
+          });
+          clonedTarget.querySelectorAll('.overflow-hidden, .overflow-x-auto').forEach((el) => {
+            el.style.setProperty('overflow', 'visible', 'important');
+          });
         });
       }
     },

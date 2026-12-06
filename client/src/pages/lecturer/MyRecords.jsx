@@ -410,11 +410,11 @@ const MyRecords = () => {
                   </div>
 
                   <div className="flex items-center gap-3 flex-shrink-0 self-end md:self-center">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300">
+                    <span className="pdf-pill text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300">
                       {evidenceCount} หลักฐาน
                     </span>
                     {status === 'not_started' ? (
-                      <span className="text-xs font-bold px-3 py-1 rounded-lg bg-slate-200 text-slate-700 border border-slate-300">
+                      <span className="pdf-pill text-xs font-bold px-3 py-1 rounded-lg bg-slate-200 text-slate-700 border border-slate-300">
                         ยังไม่เริ่ม
                       </span>
                     ) : (

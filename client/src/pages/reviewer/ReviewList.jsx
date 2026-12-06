@@ -230,21 +230,21 @@ const ReviewList = () => {
 
           {/* แถบสรุปสถานะในหัวรายงาน PDF */}
           <div className="mt-4 grid grid-cols-4 gap-2.5 text-center">
-            <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-300">
+            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
               <div className="text-[11px] font-bold text-emerald-800">ยืนยันผลสำเร็จ</div>
-              <div className="text-base font-black text-emerald-700">{statusSummary.confirmed} รายการ</div>
+              <div className="text-sm font-black text-emerald-700 mt-0.5">{statusSummary.confirmed} รายการ</div>
             </div>
-            <div className="p-2 rounded-xl bg-blue-50 border border-blue-300">
+            <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-300">
               <div className="text-[11px] font-bold text-blue-800">รอตรวจสอบ</div>
-              <div className="text-base font-black text-blue-700">{statusSummary.submitted} รายการ</div>
+              <div className="text-sm font-black text-blue-700 mt-0.5">{statusSummary.submitted} รายการ</div>
             </div>
-            <div className="p-2 rounded-xl bg-rose-50 border border-rose-300">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-300">
               <div className="text-[11px] font-bold text-rose-800">ส่งกลับแก้ไข</div>
-              <div className="text-base font-black text-rose-700">{statusSummary.returned} รายการ</div>
+              <div className="text-sm font-black text-rose-700 mt-0.5">{statusSummary.returned} รายการ</div>
             </div>
-            <div className="p-2 rounded-xl bg-amber-50 border border-amber-300">
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300">
               <div className="text-[11px] font-bold text-amber-800">ฉบับร่าง</div>
-              <div className="text-base font-black text-amber-700">{statusSummary.draft} รายการ</div>
+              <div className="text-sm font-black text-amber-700 mt-0.5">{statusSummary.draft} รายการ</div>
             </div>
           </div>
         </div>
@@ -267,28 +267,28 @@ const ReviewList = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-100 border-b-2 border-slate-200 text-xs font-black text-slate-700 uppercase tracking-wider">
-                  <th className="py-3.5 px-3 w-20 text-center">ข้อเกณฑ์</th>
-                  <th className="py-3.5 px-4 min-w-[240px]">ชื่อเกณฑ์และสาระสำคัญ</th>
-                  <th className="py-3.5 px-3 w-40">ผู้รายงาน</th>
-                  <th className="py-3.5 px-3 w-28 text-center">หลักฐาน</th>
-                  <th className="py-3.5 px-3 w-44 text-center">สถานะ</th>
+                  <th className="py-3.5 px-2.5 w-[9%] text-center">ข้อเกณฑ์</th>
+                  <th className="py-3.5 px-3 w-[41%]">ชื่อเกณฑ์และสาระสำคัญ</th>
+                  <th className="py-3.5 px-3 w-[18%]">ผู้รายงาน</th>
+                  <th className="py-3.5 px-2.5 w-[12%] text-center">หลักฐาน</th>
+                  <th className="py-3.5 px-2.5 w-[20%] text-center">สถานะ</th>
                   <th className="py-3.5 px-4 w-32 text-right pdf-hide">ดำเนินการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-slate-100 text-sm">
                 {filteredRecords.map((r) => (
                   <tr key={r._id} className="hover:bg-purple-50/40 transition align-top">
-                    <td className="py-3.5 px-3 font-black text-blue-700 text-center whitespace-nowrap">
-                      <span className="inline-block px-2 py-0.5 rounded-lg bg-blue-50 border border-blue-200">
+                    <td className="py-3.5 px-2.5 font-black text-blue-700 text-center whitespace-nowrap">
+                      <span className="pdf-pill inline-block px-2 py-0.5 rounded-lg bg-blue-50 border border-blue-200">
                         {r.criteria_id?.criteria_no}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-3">
                       <div className="font-bold text-slate-900 leading-snug">
                         {r.criteria_id?.criteria_name}
                       </div>
                       {r.review_comment && (
-                        <div className="mt-1.5 text-xs font-semibold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-2.5 py-1">
+                        <div className="pdf-comment-box mt-2 text-xs font-semibold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
                           <strong>ความเห็นกรรมการ:</strong> {r.review_comment}
                         </div>
                       )}
@@ -296,8 +296,8 @@ const ReviewList = () => {
                     <td className="py-3.5 px-3 font-semibold text-slate-700 text-xs sm:text-sm">
                       {r.created_by?.full_name || '-'}
                     </td>
-                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-black bg-blue-100 text-blue-900 border border-blue-300">
+                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
+                      <span className="pdf-pill inline-block px-2.5 py-1 rounded-md text-xs font-black bg-blue-100 text-blue-900 border border-blue-300">
                         {r.evidences?.length || 0} ไฟล์/ลิงก์
                       </span>
                     </td>

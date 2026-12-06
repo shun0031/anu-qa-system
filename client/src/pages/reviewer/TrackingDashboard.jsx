@@ -562,15 +562,15 @@ const TrackingDashboard = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-100 border-b-2 border-slate-200 text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
-                  <th className="py-3.5 px-4 w-16 text-center">หมวด</th>
-                  <th className="py-3.5 px-4 min-w-[280px]">ชื่อหมวดเกณฑ์ AUN-QA V4.0</th>
-                  <th className="py-3.5 px-3 text-center">จำนวนเกณฑ์</th>
-                  <th className="py-3.5 px-3 text-center text-emerald-800">ยืนยันแล้ว</th>
-                  <th className="py-3.5 px-3 text-center text-blue-800">ส่งตรวจ</th>
-                  <th className="py-3.5 px-3 text-center text-amber-800">ร่าง/แก้ไข</th>
-                  <th className="py-3.5 px-3 text-center">หลักฐานแนบ</th>
-                  <th className="py-3.5 px-4 min-w-[180px]">อัตราสำเร็จ (%)</th>
-                  <th className="py-3.5 px-4 text-center">สถานะความพร้อม</th>
+                  <th className="py-3.5 px-3 w-[5%] text-center">หมวด</th>
+                  <th className="py-3.5 px-4 w-[31%]">ชื่อหมวดเกณฑ์ AUN-QA V4.0</th>
+                  <th className="py-3.5 px-2 w-[7%] text-center">จำนวนเกณฑ์</th>
+                  <th className="py-3.5 px-2 w-[7%] text-center text-emerald-800">ยืนยันแล้ว</th>
+                  <th className="py-3.5 px-2 w-[7%] text-center text-blue-800">ส่งตรวจ</th>
+                  <th className="py-3.5 px-2 w-[7%] text-center text-amber-800">ร่าง/แก้ไข</th>
+                  <th className="py-3.5 px-2 w-[9%] text-center">หลักฐานแนบ</th>
+                  <th className="py-3.5 px-3 w-[14%]">อัตราสำเร็จ (%)</th>
+                  <th className="py-3.5 px-3 w-[13%] text-center">สถานะความพร้อม</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-slate-100 text-sm">
@@ -629,18 +629,18 @@ const TrackingDashboard = () => {
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       {cat.completionPercent === 100 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          สมบูรณ์ 100%
+                        <span className="pdf-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          <CheckCircle className="pdf-badge-icon w-3.5 h-3.5 flex-shrink-0" />
+                          <span className="pdf-badge-text">สมบูรณ์ 100%</span>
                         </span>
                       ) : cat.progressPercent > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-blue-100 text-blue-800 border border-blue-300">
-                          <Clock className="w-3.5 h-3.5" />
-                          กำลังดำเนินการ
+                        <span className="pdf-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-blue-100 text-blue-800 border border-blue-300">
+                          <Clock className="pdf-badge-icon w-3.5 h-3.5 flex-shrink-0" />
+                          <span className="pdf-badge-text">กำลังดำเนินการ</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-slate-100 text-slate-600 border border-slate-300">
-                          ยังไม่เริ่ม
+                        <span className="pdf-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-black bg-slate-100 text-slate-600 border border-slate-300">
+                          <span className="pdf-badge-text">ยังไม่เริ่ม</span>
                         </span>
                       )}
                     </td>
@@ -722,12 +722,12 @@ const TrackingDashboard = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-100 border-b-2 border-slate-200 text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
-                    <th className="py-3.5 px-4 w-20 text-center">เกณฑ์ข้อ</th>
-                    <th className="py-3.5 px-4 min-w-[320px]">ชื่อข้อเกณฑ์และสาระสำคัญ</th>
-                    <th className="py-3.5 px-4 w-40 text-center">สถานะประเมิน</th>
-                    <th className="py-3.5 px-4 w-32 text-center">หลักฐานแนบ</th>
-                    <th className="py-3.5 px-4 min-w-[180px]">ผู้รับผิดชอบ / ผู้ตรวจ</th>
-                    <th className="py-3.5 px-4 min-w-[220px]">ข้อคิดเห็น / คำอธิบายล่าสุด</th>
+                    <th className="py-3.5 px-3 w-[7%] text-center">เกณฑ์ข้อ</th>
+                    <th className="py-3.5 px-4 w-[35%]">ชื่อข้อเกณฑ์และสาระสำคัญ</th>
+                    <th className="py-3.5 px-3 w-[16%] text-center">สถานะประเมิน</th>
+                    <th className="py-3.5 px-3 w-[9%] text-center">หลักฐานแนบ</th>
+                    <th className="py-3.5 px-3 w-[15%]">ผู้รับผิดชอบ / ผู้ตรวจ</th>
+                    <th className="py-3.5 px-4 w-[18%]">ข้อคิดเห็น / คำอธิบายล่าสุด</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-slate-100 text-sm">
@@ -751,7 +751,7 @@ const TrackingDashboard = () => {
                         </td>
                         <td className="py-4 px-4 text-center whitespace-nowrap">
                           {status === 'not_started' ? (
-                            <span className="text-xs px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 font-extrabold border border-slate-300">
+                            <span className="pdf-pill inline-block text-xs px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 font-extrabold border border-slate-300">
                               ยังไม่เริ่มบันทึก
                             </span>
                           ) : (
@@ -760,7 +760,7 @@ const TrackingDashboard = () => {
                         </td>
                         <td className="py-4 px-4 text-center whitespace-nowrap">
                           {evidenceCount > 0 ? (
-                            <span className="font-extrabold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200 text-xs">
+                            <span className="pdf-pill inline-block font-extrabold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200 text-xs">
                               {evidenceCount} รายการ
                             </span>
                           ) : (
