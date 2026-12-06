@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../../components/StatusBadge'; // คอมโพเนนต์ป้ายสถานะ
 import { downloadElementAsPDF } from '../../utils/pdfExport';
+import logoImg from '../../assets/logo.png';
 
 const MyRecords = () => {
   const { user } = useAuth(); // ข้อมูลอาจารย์ปัจจุบัน
@@ -332,8 +333,32 @@ const MyRecords = () => {
       </div>
 
       {/* ==================== ส่วนที่ 2: ตารางรายการเกณฑ์ AUN-QA ทั้งหมด ==================== */}
-      <div id="my-records-content" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden p-2 sm:p-0">
-        <div className="p-5 bg-slate-50 border-b-2 border-slate-200 flex items-center justify-between">
+      <div id="my-records-content" data-pdf-wrap="true" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
+        {/* หัวแบบฟอร์มรายงาน SAR สำหรับส่งออก PDF */}
+        <div className="pdf-only p-6 pb-4 border-b-2 border-slate-800 bg-white">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <img src={logoImg} alt="โลโก้ระบบ" className="w-14 h-14 object-contain flex-shrink-0" />
+              <div>
+                <div className="text-[11px] font-black uppercase tracking-wider text-blue-700">
+                  แบบฟอร์มรายงานประเมินตนเอง (SAR) • เกณฑ์ AUN-QA Version 4.0
+                </div>
+                <h2 className="text-lg font-black text-slate-900 leading-snug mt-0.5">
+                  รายงานผลการดำเนินงานและหลักฐานอ้างอิงตามข้อเกณฑ์ ({criteriaList.length} ข้อ)
+                </h2>
+                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                  {courses.find(c => c._id === selectedCourse)?.course_name || 'สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล'}
+                </p>
+              </div>
+            </div>
+            <div className="text-right text-xs font-semibold text-slate-700 flex-shrink-0">
+              <div>ปีการศึกษา: <strong>{selectedYear}</strong></div>
+              <div>ผู้จัดทำ: <strong>{user?.full_name || '-'}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-5 bg-slate-50 border-b-2 border-slate-200 flex items-center justify-between pdf-hide">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-600 stroke-[2.5]" />
             <h2 className="text-base font-black text-slate-900">
@@ -358,7 +383,7 @@ const MyRecords = () => {
                 <div
                   key={crit._id}
                   onClick={() => handleOpenCriteria(crit)}
-                  className={`p-4 sm:p-5 hover:bg-blue-50/40 transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                  className={`p-4 sm:p-5 hover:bg-blue-50/40 transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 pdf-avoid-break ${
                     activeCriteria?._id === crit._id ? 'bg-blue-50 border-l-6 border-blue-600' : ''
                   }`}
                 >
@@ -395,7 +420,7 @@ const MyRecords = () => {
                     ) : (
                       <StatusBadge status={status} />
                     )}
-                    <button className="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition">
+                    <button className="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition pdf-hide">
                       บันทึก / ดูหลักฐาน
                     </button>
                   </div>

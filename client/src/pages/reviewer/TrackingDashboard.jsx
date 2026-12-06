@@ -216,7 +216,7 @@ const TrackingDashboard = () => {
     await new Promise(r => setTimeout(r, 250));
 
     try {
-      await downloadElementAsPDF('aun-qa-report-content', filename);
+      await downloadElementAsPDF('aun-qa-report-content', filename, { orientation: 'landscape' });
     } finally {
       setActiveTab(prevTab);
       setDownloadingPDF(false);
@@ -263,27 +263,6 @@ const TrackingDashboard = () => {
 
   return (
     <div className="space-y-6 w-full">
-      {/* ==================== หัวเอกสารสำหรับสั่งพิมพ์รายงานอย่างเป็นทางการ (Print-Only) ==================== */}
-      <div className="hidden print:block pb-6 mb-6 border-b-2 border-slate-900 text-slate-900">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <img src={logoImg} alt="โลโก้" className="w-16 h-16 object-contain" />
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-900 leading-tight">
-                รายงานผลการประเมินตนเองตามเกณฑ์ AUN-QA Version 4.0 (Executive Summary)
-              </h1>
-              <p className="text-sm font-semibold text-slate-700 mt-1">
-                {currentCourse.course_name} • สาขาเทคโนโลยีคอมพิวเตอร์ คณะวิทยาศาสตร์และเทคโนโลยี
-              </p>
-            </div>
-          </div>
-          <div className="text-right text-xs font-semibold text-slate-600">
-            <div>ปีการศึกษา: <strong>{selectedYear}</strong></div>
-            <div>วันที่ออกรายงาน: <strong>{currentDateFormatted}</strong></div>
-          </div>
-        </div>
-      </div>
-
       {/* ==================== ส่วนที่ 1: ส่วนหัวหน้าจอ ตัวกรอง และปุ่มพิมพ์รายงาน ==================== */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
         <div>
@@ -447,8 +426,34 @@ const TrackingDashboard = () => {
         </button>
       </div>
 
-      {/* ==================== ส่วนที่ 2: การ์ดตัวชี้วัดสถิติ 5 มิติ ==================== */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      {/* ==================== พื้นที่รายงานสำหรับแสดงผล พิมพ์ และส่งออก PDF ==================== */}
+      <div id="aun-qa-report-content" className="space-y-6">
+        {/* หัวเอกสารแบบฟอร์มรายงานอย่างเป็นทางการ (แสดงเมื่อพิมพ์และเมื่อส่งออก PDF) */}
+        <div className="hidden print:block pdf-only pb-5 mb-2 border-b-2 border-slate-900 text-slate-900 bg-white">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img src={logoImg} alt="โลโก้" className="w-14 h-14 object-contain flex-shrink-0" />
+              <div>
+                <div className="text-[11px] font-black text-blue-700 uppercase tracking-wider">
+                  แบบฟอร์มรายงานผลการประเมินตนเอง (SAR Executive Summary Report)
+                </div>
+                <h1 className="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">
+                  รายงานผลการประเมินตนเองตามเกณฑ์ AUN-QA Version 4.0 (ครบ 8 หมวด / 53 ตัวบ่งชี้)
+                </h1>
+                <p className="text-xs font-semibold text-slate-700 mt-1">
+                  {currentCourse.course_name} • สาขาเทคโนโลยีคอมพิวเตอร์ คณะวิทยาศาสตร์และเทคโนโลยี
+                </p>
+              </div>
+            </div>
+            <div className="text-right text-xs font-semibold text-slate-600 flex-shrink-0">
+              <div>ปีการศึกษา: <strong>{selectedYear}</strong></div>
+              <div>วันที่ออกรายงาน: <strong>{currentDateFormatted}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        {/* ==================== ส่วนที่ 2: การ์ดตัวชี้วัดสถิติ 5 มิติ ==================== */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 pdf-avoid-break">
         <div className="bg-white p-4.5 rounded-2xl border-2 border-slate-300 text-center shadow-xs">
           <div className="text-xs font-extrabold text-slate-600 uppercase tracking-wide">เกณฑ์ทั้งหมด</div>
           <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">{stats.totalCriteria}</div>
@@ -799,29 +804,30 @@ const TrackingDashboard = () => {
         </div>
       )}
 
-      {/* ==================== ส่วนช่องลงนามรับรองผลรายงาน (สำหรับสั่งพิมพ์ Print-Only) ==================== */}
-      <div className="hidden print:block pt-12 mt-8 border-t-2 border-slate-300 page-break">
-        <h3 className="text-base font-extrabold text-slate-900 text-center mb-8">
-          การรับรองผลการประเมินตนเองตามเกณฑ์ AUN-QA Version 4.0
-        </h3>
-        <div className="grid grid-cols-3 gap-6 text-center text-xs font-semibold text-slate-800">
-          <div>
-            <div className="h-16 border-b border-dotted border-slate-400 mb-2"></div>
-            <div>( .............................................................. )</div>
-            <div className="font-bold mt-1">ประธานกรรมการตรวจประเมิน</div>
-            <div className="text-slate-500">วันที่ ......../......../............</div>
-          </div>
-          <div>
-            <div className="h-16 border-b border-dotted border-slate-400 mb-2"></div>
-            <div>( .............................................................. )</div>
-            <div className="font-bold mt-1">อาจารย์ผู้รับผิดชอบหลักสูตร</div>
-            <div className="text-slate-500">วันที่ ......../......../............</div>
-          </div>
-          <div>
-            <div className="h-16 border-b border-dotted border-slate-400 mb-2"></div>
-            <div>( .............................................................. )</div>
-            <div className="font-bold mt-1">คณบดีคณะวิทยาศาสตร์และเทคโนโลยี</div>
-            <div className="text-slate-500">วันที่ ......../......../............</div>
+        {/* ==================== ส่วนช่องลงนามรับรองผลรายงาน (แสดงเมื่อพิมพ์และส่งออก PDF) ==================== */}
+        <div className="hidden print:block pdf-only pt-10 mt-6 border-t-2 border-slate-300 page-break pdf-avoid-break bg-white">
+          <h3 className="text-base font-extrabold text-slate-900 text-center mb-8">
+            การรับรองผลการประเมินตนเองตามเกณฑ์ AUN-QA Version 4.0
+          </h3>
+          <div className="grid grid-cols-3 gap-6 text-center text-xs font-semibold text-slate-800">
+            <div>
+              <div className="h-14 border-b border-dotted border-slate-400 mb-2"></div>
+              <div>( .............................................................. )</div>
+              <div className="font-bold mt-1">ประธานกรรมการตรวจประเมิน</div>
+              <div className="text-slate-500">วันที่ ......../......../............</div>
+            </div>
+            <div>
+              <div className="h-14 border-b border-dotted border-slate-400 mb-2"></div>
+              <div>( .............................................................. )</div>
+              <div className="font-bold mt-1">อาจารย์ผู้รับผิดชอบหลักสูตร</div>
+              <div className="text-slate-500">วันที่ ......../......../............</div>
+            </div>
+            <div>
+              <div className="h-14 border-b border-dotted border-slate-400 mb-2"></div>
+              <div>( .............................................................. )</div>
+              <div className="font-bold mt-1">คณบดีคณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div className="text-slate-500">วันที่ ......../......../............</div>
+            </div>
           </div>
         </div>
       </div>

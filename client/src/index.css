@@ -41,6 +41,11 @@
   background: #64748B;
 }
 
+/* Utility for elements shown only inside exported PDFs */
+.pdf-only {
+  display: none;
+}
+
 /* Styles specifically for printing official reports */
 @media print {
   @page {
