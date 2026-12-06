@@ -77,9 +77,12 @@ export const downloadElementAsPDF = async (target, filename = 'รายงา�
       word-break: break-word !important;
       overflow-wrap: anywhere !important;
       vertical-align: top !important;
-      line-height: 1.55 !important;
+      line-height: 1.45 !important;
       border: 1px solid #CBD5E1 !important;
-      padding: 8px 7px !important;
+      padding: 6px 7px !important;
+    }
+    .html2pdf__container [data-pdf-target="true"] td.text-center {
+      vertical-align: middle !important;
     }
     .html2pdf__container [data-pdf-target="true"] th {
       background-color: #F1F5F9 !important;
@@ -99,12 +102,13 @@ export const downloadElementAsPDF = async (target, filename = 'รายงา�
     .html2pdf__container [data-pdf-target="true"] td span.inline-flex,
     .html2pdf__container [data-pdf-target="true"] .pdf-pill {
       display: inline-block !important;
-      line-height: 1.45 !important;
-      padding: 3px 8px 5px 8px !important;
+      line-height: 1.35 !important;
+      padding: 3px 7px 4px 7px !important;
       vertical-align: middle !important;
       text-align: center !important;
       white-space: normal !important;
       box-shadow: none !important;
+      font-size: 10.5px !important;
     }
     .html2pdf__container [data-pdf-target="true"] .pdf-badge-icon {
       display: none !important;
@@ -159,7 +163,7 @@ export const downloadElementAsPDF = async (target, filename = 'รายงา�
       orientation: isLandscape ? 'landscape' : 'portrait'
     },
     pagebreak: {
-      mode: ['avoid-all', 'css', 'legacy']
+      mode: ['css', 'legacy']
     }
   };
 

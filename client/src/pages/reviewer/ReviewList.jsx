@@ -205,23 +205,23 @@ const ReviewList = () => {
       {/* ==================== ส่วนที่ 2: ตารางรายการที่ต้องตรวจสอบ / แบบฟอร์มรายงานผล ==================== */}
       <div id="review-list-content" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
         {/* หัวแบบฟอร์มรายงานทางการ (แสดงเฉพาะตอนสร้าง PDF / พิมพ์) */}
-        <div className="pdf-only p-6 pb-4 border-b-2 border-slate-800 bg-white">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <img src={logoImg} alt="โลโก้ระบบ" className="w-14 h-14 object-contain flex-shrink-0" />
-              <div>
-                <div className="text-[11px] font-black uppercase tracking-wider text-purple-700">
+        <div className="pdf-only px-4 pt-3 pb-3.5 mb-3 border-b-2 border-slate-800 bg-white">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src={logoImg} alt="โลโก้ระบบ" className="w-12 h-12 object-contain flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold text-purple-700 tracking-wide">
                   แบบฟอร์มรายงานผลการตรวจสอบข้อมูลและหลักฐานอ้างอิง • AUN-QA Version 4.0
                 </div>
-                <h2 className="text-lg font-black text-slate-900 leading-snug mt-0.5">
+                <h2 className="text-[15px] font-black text-slate-900 leading-tight mt-0.5">
                   รายงานผลการตรวจประเมินรายงานตนเอง (SAR Review Report)
                 </h2>
-                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
                   หลักสูตรวิทยาศาสตรบัณฑิต สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล • คณะวิทยาศาสตร์และเทคโนโลยี
                 </p>
               </div>
             </div>
-            <div className="text-right text-xs font-semibold text-slate-700 flex-shrink-0">
+            <div className="text-right text-[11px] font-semibold text-slate-700 flex-shrink-0 pl-3 border-l border-slate-300 leading-relaxed">
               <div>ปีการศึกษา: <strong>2567</strong></div>
               <div>วันที่ออกรายงาน: <strong>{currentDateFormatted}</strong></div>
               <div>จำนวนรายการ: <strong>{filteredRecords.length} รายการ</strong></div>
@@ -229,22 +229,22 @@ const ReviewList = () => {
           </div>
 
           {/* แถบสรุปสถานะในหัวรายงาน PDF */}
-          <div className="mt-4 grid grid-cols-4 gap-2.5 text-center">
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
-              <div className="text-[11px] font-bold text-emerald-800">ยืนยันผลสำเร็จ</div>
-              <div className="text-sm font-black text-emerald-700 mt-0.5">{statusSummary.confirmed} รายการ</div>
+          <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+            <div className="py-1.5 px-2 rounded-lg bg-emerald-50 border border-emerald-300">
+              <div className="text-[10px] font-bold text-emerald-800">ยืนยันผลสำเร็จ</div>
+              <div className="text-xs font-black text-emerald-700 mt-0.5">{statusSummary.confirmed} รายการ</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-300">
-              <div className="text-[11px] font-bold text-blue-800">รอตรวจสอบ</div>
-              <div className="text-sm font-black text-blue-700 mt-0.5">{statusSummary.submitted} รายการ</div>
+            <div className="py-1.5 px-2 rounded-lg bg-blue-50 border border-blue-300">
+              <div className="text-[10px] font-bold text-blue-800">รอตรวจสอบ</div>
+              <div className="text-xs font-black text-blue-700 mt-0.5">{statusSummary.submitted} รายการ</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-300">
-              <div className="text-[11px] font-bold text-rose-800">ส่งกลับแก้ไข</div>
-              <div className="text-sm font-black text-rose-700 mt-0.5">{statusSummary.returned} รายการ</div>
+            <div className="py-1.5 px-2 rounded-lg bg-rose-50 border border-rose-300">
+              <div className="text-[10px] font-bold text-rose-800">ส่งกลับแก้ไข</div>
+              <div className="text-xs font-black text-rose-700 mt-0.5">{statusSummary.returned} รายการ</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300">
-              <div className="text-[11px] font-bold text-amber-800">ฉบับร่าง</div>
-              <div className="text-sm font-black text-amber-700 mt-0.5">{statusSummary.draft} รายการ</div>
+            <div className="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-300">
+              <div className="text-[10px] font-bold text-amber-800">ฉบับร่าง</div>
+              <div className="text-xs font-black text-amber-700 mt-0.5">{statusSummary.draft} รายการ</div>
             </div>
           </div>
         </div>
@@ -266,39 +266,39 @@ const ReviewList = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-100 border-b-2 border-slate-200 text-xs font-black text-slate-700 uppercase tracking-wider">
-                  <th className="py-3.5 px-2.5 w-[9%] text-center">ข้อเกณฑ์</th>
-                  <th className="py-3.5 px-3 w-[41%]">ชื่อเกณฑ์และสาระสำคัญ</th>
-                  <th className="py-3.5 px-3 w-[18%]">ผู้รายงาน</th>
-                  <th className="py-3.5 px-2.5 w-[12%] text-center">หลักฐาน</th>
-                  <th className="py-3.5 px-2.5 w-[20%] text-center">สถานะ</th>
-                  <th className="py-3.5 px-4 w-32 text-right pdf-hide">ดำเนินการ</th>
+                <tr className="bg-slate-100 border-b-2 border-slate-200 text-xs font-black text-slate-700 tracking-wide">
+                  <th className="py-3 px-2 w-[7%] text-center">ข้อ</th>
+                  <th className="py-3 px-3 w-[47%]">ชื่อเกณฑ์และสาระสำคัญ</th>
+                  <th className="py-3 px-2.5 w-[16%]">ผู้รายงาน</th>
+                  <th className="py-3 px-2 w-[12%] text-center">หลักฐาน</th>
+                  <th className="py-3 px-2 w-[18%] text-center">สถานะ</th>
+                  <th className="py-3 px-4 w-32 text-right pdf-hide">ดำเนินการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-slate-100 text-sm">
                 {filteredRecords.map((r) => (
                   <tr key={r._id} className="hover:bg-purple-50/40 transition align-top">
-                    <td className="py-3.5 px-2.5 font-black text-blue-700 text-center whitespace-nowrap">
+                    <td className="py-3 px-2 font-black text-blue-700 text-center whitespace-nowrap">
                       <span className="pdf-pill inline-block px-2 py-0.5 rounded-lg bg-blue-50 border border-blue-200">
                         {r.criteria_id?.criteria_no}
                       </span>
                     </td>
-                    <td className="py-3.5 px-3">
+                    <td className="py-3 px-3">
                       <div className="font-bold text-slate-900 leading-snug">
                         {r.criteria_id?.criteria_name}
                       </div>
                       {r.review_comment && (
-                        <div className="pdf-comment-box mt-2 text-xs font-semibold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                        <div className="pdf-comment-box mt-1.5 text-xs font-semibold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-2.5 py-1 leading-relaxed">
                           <strong>ความเห็นกรรมการ:</strong> {r.review_comment}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-3 font-semibold text-slate-700 text-xs sm:text-sm">
+                    <td className="py-3 px-2.5 font-semibold text-slate-700 text-xs sm:text-sm">
                       {r.created_by?.full_name || '-'}
                     </td>
-                    <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
-                      <span className="pdf-pill inline-block px-2.5 py-1 rounded-md text-xs font-black bg-blue-100 text-blue-900 border border-blue-300">
-                        {r.evidences?.length || 0} ไฟล์/ลิงก์
+                    <td className="py-3 px-2 text-center whitespace-nowrap">
+                      <span className="pdf-pill inline-block px-2 py-0.5 rounded-md text-xs font-black bg-blue-100 text-blue-900 border border-blue-300">
+                        {r.evidences?.length || 0} รายการ
                       </span>
                     </td>
                     <td className="py-3.5 px-3 text-center whitespace-nowrap">

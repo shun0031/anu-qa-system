@@ -335,23 +335,23 @@ const MyRecords = () => {
       {/* ==================== ส่วนที่ 2: ตารางรายการเกณฑ์ AUN-QA ทั้งหมด ==================== */}
       <div id="my-records-content" data-pdf-wrap="true" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
         {/* หัวแบบฟอร์มรายงาน SAR สำหรับส่งออก PDF */}
-        <div className="pdf-only p-6 pb-4 border-b-2 border-slate-800 bg-white">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <img src={logoImg} alt="โลโก้ระบบ" className="w-14 h-14 object-contain flex-shrink-0" />
-              <div>
-                <div className="text-[11px] font-black uppercase tracking-wider text-blue-700">
+        <div className="pdf-only px-4 pt-3 pb-3.5 mb-2 border-b-2 border-slate-800 bg-white">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src={logoImg} alt="โลโก้ระบบ" className="w-12 h-12 object-contain flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold text-blue-700 tracking-wide">
                   แบบฟอร์มรายงานประเมินตนเอง (SAR) • เกณฑ์ AUN-QA Version 4.0
                 </div>
-                <h2 className="text-lg font-black text-slate-900 leading-snug mt-0.5">
+                <h2 className="text-[15px] font-black text-slate-900 leading-tight mt-0.5">
                   รายงานผลการดำเนินงานและหลักฐานอ้างอิงตามข้อเกณฑ์ ({criteriaList.length} ข้อ)
                 </h2>
-                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
                   {courses.find(c => c._id === selectedCourse)?.course_name || 'สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล'}
                 </p>
               </div>
             </div>
-            <div className="text-right text-xs font-semibold text-slate-700 flex-shrink-0">
+            <div className="text-right text-[11px] font-semibold text-slate-700 flex-shrink-0 pl-3 border-l border-slate-300 leading-relaxed">
               <div>ปีการศึกษา: <strong>{selectedYear}</strong></div>
               <div>ผู้จัดทำ: <strong>{user?.full_name || '-'}</strong></div>
             </div>

@@ -429,23 +429,23 @@ const TrackingDashboard = () => {
       {/* ==================== พื้นที่รายงานสำหรับแสดงผล พิมพ์ และส่งออก PDF ==================== */}
       <div id="aun-qa-report-content" className="space-y-6">
         {/* หัวเอกสารแบบฟอร์มรายงานอย่างเป็นทางการ (แสดงเมื่อพิมพ์และเมื่อส่งออก PDF) */}
-        <div className="hidden print:block pdf-only pb-5 mb-2 border-b-2 border-slate-900 text-slate-900 bg-white">
+        <div className="hidden print:block pdf-only pb-3.5 mb-2 border-b-2 border-slate-800 text-slate-900 bg-white">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <img src={logoImg} alt="โลโก้" className="w-14 h-14 object-contain flex-shrink-0" />
-              <div>
-                <div className="text-[11px] font-black text-blue-700 uppercase tracking-wider">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src={logoImg} alt="โลโก้" className="w-12 h-12 object-contain flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold text-blue-700 tracking-wide">
                   แบบฟอร์มรายงานผลการประเมินตนเอง (SAR Executive Summary Report)
                 </div>
-                <h1 className="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">
+                <h1 className="text-[15px] font-black text-slate-900 leading-tight mt-0.5">
                   รายงานผลการประเมินตนเองตามเกณฑ์ AUN-QA Version 4.0 (ครบ 8 หมวด / 53 ตัวบ่งชี้)
                 </h1>
-                <p className="text-xs font-semibold text-slate-700 mt-1">
+                <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
                   {currentCourse.course_name} • สาขาเทคโนโลยีคอมพิวเตอร์ คณะวิทยาศาสตร์และเทคโนโลยี
                 </p>
               </div>
             </div>
-            <div className="text-right text-xs font-semibold text-slate-600 flex-shrink-0">
+            <div className="text-right text-[11px] font-semibold text-slate-700 flex-shrink-0 pl-3 border-l border-slate-300 leading-relaxed">
               <div>ปีการศึกษา: <strong>{selectedYear}</strong></div>
               <div>วันที่ออกรายงาน: <strong>{currentDateFormatted}</strong></div>
             </div>
