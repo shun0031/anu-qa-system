@@ -308,7 +308,9 @@ const MyRecords = () => {
             className="px-4 py-2 border-2 border-slate-300 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-600 max-w-xs truncate"
           >
             {courses.map(c => (
-              <option key={c._id} value={c._id}>{c.course_name}</option>
+              <option key={c._id} value={c._id}>
+                {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+              </option>
             ))}
           </select>
 
@@ -317,7 +319,9 @@ const MyRecords = () => {
             onClick={async () => {
               setDownloadingPDF(true);
               try {
-                await downloadElementAsPDF('my-records-content', `รายงานSAR_AUN-QA_V4_${selectedYear}_เทคโนโลยีคอมพิวเตอร์`);
+                const courseTitle = courses.find(c => c._id === selectedCourse)?.course_name || 'หลักสูตร';
+                const cleanCourse = courseTitle.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9]/g, '_');
+                await downloadElementAsPDF('my-records-content', `รายงานSAR_AUN-QA_V4_${selectedYear}_${cleanCourse}`);
               } finally {
                 setDownloadingPDF(false);
               }

@@ -38,6 +38,10 @@ import logoImg from '../../assets/logo.png';
 const ReviewList = () => {
   const { user } = useAuth(); // ข้อมูลกรรมการ AUN-QA ปัจจุบัน
   const [records, setRecords] = useState([]); // รายการข้อมูล SAR ทั้งหมดของปีการศึกษา
+  const [courses, setCourses] = useState([]);
+  const [years, setYears] = useState([]);
+  const [selectedCourse, setSelectedCourse] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
   const [loading, setLoading] = useState(true);
   const [downloadingPDF, setDownloadingPDF] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all'); // ตัวกรองสถานะ
@@ -49,11 +53,38 @@ const ReviewList = () => {
   const [processing, setProcessing] = useState(false);
   const [alertMsg, setAlertMsg] = useState({ type: '', text: '' });
 
-  // ฟังก์ชันดึงข้อมูลรายการ SAR จาก Backend
+  // โหลดรายชื่อหลักสูตรและปีการศึกษาเริ่มต้น
+  useEffect(() => {
+    const fetchMeta = async () => {
+      try {
+        const [cRes, yRes] = await Promise.all([
+          api.get('/courses'),
+          api.get('/criteria/years')
+        ]);
+        setCourses(cRes.data || []);
+        const availableYears = yRes.data || [];
+        const fallbackYear = String(new Date().getFullYear() + 543);
+        const yearList = availableYears.length > 0 ? availableYears : [fallbackYear];
+        setYears(yearList);
+        setSelectedYear(yearList[0]);
+      } catch (err) {
+        console.error('Failed to load review metadata:', err);
+        const fallbackYear = String(new Date().getFullYear() + 543);
+        setYears([fallbackYear]);
+        setSelectedYear(fallbackYear);
+      }
+    };
+    fetchMeta();
+  }, []);
+
+  // ฟังก์ชันดึงข้อมูลรายการ SAR จาก Backend ตามปีการศึกษาและหลักสูตรที่เลือก
   const fetchRecords = async () => {
+    if (!selectedYear) return;
     setLoading(true);
     try {
-      const res = await api.get('/records?academic_year=2567');
+      const params = { academic_year: selectedYear };
+      if (selectedCourse) params.course_id = selectedCourse;
+      const res = await api.get('/records', { params });
       setRecords(res.data);
     } catch (err) {
       console.error('Failed to load records for review:', err);
@@ -64,7 +95,7 @@ const ReviewList = () => {
 
   useEffect(() => {
     fetchRecords();
-  }, []);
+  }, [selectedYear, selectedCourse]);
 
   // เปิดหน้าต่าง Modal เพื่อดูรายละเอียดและตรวจประเมิน
   const handleOpenReview = (record) => {
@@ -157,8 +188,31 @@ const ReviewList = () => {
           </p>
         </div>
 
-        {/* กล่องค้นหาและตัวกรองสถานะ */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* กล่องค้นหาและตัวกรองปีการศึกษา หลักสูตร สถานะ */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="px-3.5 py-2 border-2 border-slate-300 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-600"
+          >
+            {years.map(y => (
+              <option key={y} value={y}>ปีการศึกษา {y}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedCourse}
+            onChange={(e) => setSelectedCourse(e.target.value)}
+            className="px-3.5 py-2 border-2 border-slate-300 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-600 max-w-[220px] truncate"
+          >
+            <option value="">ทุกหลักสูตร</option>
+            {courses.map(c => (
+              <option key={c._id} value={c._id}>
+                {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+              </option>
+            ))}
+          </select>
+
           <div className="relative">
             <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
             <input
@@ -166,14 +220,14 @@ const ReviewList = () => {
               placeholder="ค้นหาข้อเกณฑ์ / อาจารย์..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 pr-3 py-2 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-purple-600 w-48 sm:w-60 shadow-xs"
+              className="pl-10 pr-3 py-2 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-purple-600 w-44 sm:w-52 shadow-xs"
             />
           </div>
 
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 border-2 border-slate-300 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-600"
+            className="px-3.5 py-2 border-2 border-slate-300 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-600"
           >
             <option value="all">สถานะทั้งหมด</option>
             <option value="submitted">รอตรวจ (Submitted)</option>
@@ -187,7 +241,7 @@ const ReviewList = () => {
             onClick={async () => {
               setDownloadingPDF(true);
               try {
-                await downloadElementAsPDF('review-list-content', 'รายงานรายการตรวจประเมิน_AUN-QA_2567');
+                await downloadElementAsPDF('review-list-content', `รายงานรายการตรวจประเมิน_AUN-QA_${selectedYear || 'ล่าสุด'}`);
               } finally {
                 setDownloadingPDF(false);
               }
@@ -217,12 +271,15 @@ const ReviewList = () => {
                   รายงานผลการตรวจประเมินรายงานตนเอง (SAR Review Report)
                 </h2>
                 <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                  หลักสูตรวิทยาศาสตรบัณฑิต สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล • คณะวิทยาศาสตร์และเทคโนโลยี
+                  {selectedCourse
+                    ? (courses.find(c => c._id === selectedCourse)?.course_name || 'หลักสูตรที่เลือก')
+                    : 'ทุกหลักสูตรในระบบ'}{' '}
+                  • คณะครุศาสตร์อุตสาหกรรม / วิทยาศาสตร์และเทคโนโลยี
                 </p>
               </div>
             </div>
             <div className="text-right text-[11px] font-semibold text-slate-700 flex-shrink-0 pl-3 border-l border-slate-300 leading-relaxed">
-              <div>ปีการศึกษา: <strong>2567</strong></div>
+              <div>ปีการศึกษา: <strong>{selectedYear || '-'}</strong></div>
               <div>วันที่ออกรายงาน: <strong>{currentDateFormatted}</strong></div>
               <div>จำนวนรายการ: <strong>{filteredRecords.length} รายการ</strong></div>
             </div>

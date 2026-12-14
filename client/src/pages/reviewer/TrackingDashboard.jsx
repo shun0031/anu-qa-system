@@ -97,7 +97,10 @@ const TrackingDashboard = () => {
         ]);
         setCourses(cRes.data);
         if (cRes.data.length > 0) setSelectedCourse(cRes.data[0]._id);
-        if (yRes.data.length > 0) setYears(yRes.data);
+        if (yRes.data.length > 0) {
+          setYears(yRes.data);
+          setSelectedYear(yRes.data[0]);
+        }
       } catch (err) {
         console.error('Failed to load courses/years:', err);
       }
@@ -304,7 +307,9 @@ const TrackingDashboard = () => {
               className="px-3.5 py-2 border-2 border-slate-300 rounded-xl text-sm font-bold bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-blue-500 max-w-xs truncate"
             >
               {courses.map(c => (
-                <option key={c._id} value={c._id}>{c.course_name}</option>
+                <option key={c._id} value={c._id}>
+                  {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+                </option>
               ))}
             </select>
           </div>

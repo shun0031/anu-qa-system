@@ -33,6 +33,12 @@ const Dashboard = () => {
   // ดึงข้อมูลผู้ใช้ปัจจุบันและ flag ระบุสิทธิ์ (Admin, Lecturer, Reviewer) จาก AuthContext
   const { user, isAdmin, isLecturer, isReviewer } = useAuth();
 
+  // State จัดการตัวกรองปีการศึกษาและหลักสูตรบน Dashboard
+  const [courses, setCourses] = useState([]);
+  const [years, setYears] = useState([]);
+  const [selectedCourse, setSelectedCourse] = useState(''); // '' = ทุกหลักสูตร
+  const [selectedYear, setSelectedYear] = useState('');
+
   // State สำหรับเก็บข้อมูลสถิติต่างๆ ของระบบที่ได้จาก API
   const [stats, setStats] = useState({
     totalCriteria: 0,     // จำนวนเกณฑ์ทั้งหมด
@@ -50,13 +56,44 @@ const Dashboard = () => {
   const [recentRecords, setRecentRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ดึงข้อมูลสถิติและรายการบันทึกล่าสุดเมื่อโหลดหน้าจอ
+  // โหลดรายการหลักสูตรและปีการศึกษาที่มีเกณฑ์อยู่ในระบบ
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchMeta = async () => {
       try {
+        const [cRes, yRes] = await Promise.all([
+          api.get('/courses'),
+          api.get('/criteria/years')
+        ]);
+        setCourses(cRes.data || []);
+        const availableYears = yRes.data || [];
+        const currentThaiYear = String(new Date().getFullYear() + 543);
+        const yearList = availableYears.length > 0 ? availableYears : [currentThaiYear];
+        setYears(yearList);
+        setSelectedYear(yearList[0]);
+      } catch (err) {
+        console.error('Error fetching dashboard metadata:', err);
+        const fallbackYear = String(new Date().getFullYear() + 543);
+        setYears([fallbackYear]);
+        setSelectedYear(fallbackYear);
+      }
+    };
+
+    fetchMeta();
+  }, []);
+
+  // ดึงข้อมูลสถิติและรายการบันทึกล่าสุดให้ตรงกับปีการศึกษาและหลักสูตรที่เลือก
+  useEffect(() => {
+    if (!selectedYear) return;
+
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const params = { academic_year: selectedYear };
+        if (selectedCourse) params.course_id = selectedCourse;
+
         const [statsRes, recordsRes] = await Promise.all([
-          api.get('/records/stats/dashboard'),       // ดึงตัวเลขสรุปสถิติสำหรับ Dashboard
-          api.get('/records?academic_year=2567')     // ดึงรายการบันทึกของปีการศึกษาปัจจุบัน
+          api.get('/records/stats/dashboard', { params }),
+          api.get('/records', { params })
         ]);
         setStats(statsRes.data);
         setRecentRecords(recordsRes.data.slice(0, 5));
@@ -68,61 +105,106 @@ const Dashboard = () => {
     };
 
     fetchData();
-  }, []);
+  }, [selectedYear, selectedCourse]);
+
+  const activeCourseLabel = selectedCourse
+    ? courses.find(c => c._id === selectedCourse)?.course_name || 'หลักสูตรที่เลือก'
+    : courses.filter(c => c.status === 'active').length === 1
+      ? `${courses.filter(c => c.status === 'active')[0].course_name} (รวมภาพรวมทุกหลักสูตร)`
+      : 'ทุกหลักสูตรในระบบ';
 
   return (
     <div className="space-y-6">
       {/* ==================== ส่วนที่ 1: แบนเนอร์ทักทายและปุ่มทางลัดตามบทบาท ==================== */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 p-7 sm:p-9 text-white shadow-lg border border-blue-700">
-        <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold mb-3 border border-white/30 text-white">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>มาตรฐานสากลการประกันคุณภาพการศึกษา AUN-QA V4.0</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-            ยินดีต้อนรับ, {user?.full_name}
-          </h1>
-          <p className="mt-2 text-blue-100 text-xs sm:text-sm font-medium leading-relaxed">
-            ระบบจัดเก็บข้อมูลและหลักฐานอ้างอิงสำหรับรายงานประเมินตนเอง (SAR) ตามเกณฑ์ AUN-QA Version 4.0
-            หลักสูตรวิทยาศาสตรบัณฑิต สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล ประจำปีการศึกษา 2567
-          </p>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold mb-3 border border-white/30 text-white">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>มาตรฐานสากลการประกันคุณภาพการศึกษา AUN-QA V4.0</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              ยินดีต้อนรับ, {user?.full_name}
+            </h1>
+            <p className="mt-2 text-blue-100 text-xs sm:text-sm font-medium leading-relaxed">
+              ระบบจัดเก็บข้อมูลและหลักฐานอ้างอิงสำหรับรายงานประเมินตนเอง (SAR) ตามเกณฑ์ AUN-QA Version 4.0
+              <span className="block mt-1 font-bold text-white">
+                {activeCourseLabel} • ประจำปีการศึกษา {selectedYear || '-'}
+              </span>
+            </p>
 
-          {/* ปุ่มทางลัดนำทางด่วน แยกตามบทบาทของผู้ใช้งาน */}
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            {isLecturer && (
+            {/* ปุ่มทางลัดนำทางด่วน แยกตามบทบาทของผู้ใช้งาน */}
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              {isLecturer && (
+                <Link
+                  to="/my-records"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+                >
+                  <FileText className="w-4 h-4 stroke-[2.5]" />
+                  เริ่มบันทึกและแนบหลักฐาน
+                </Link>
+              )}
+              {isReviewer && (
+                <Link
+                  to="/reviews"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+                >
+                  <FileCheck2 className="w-4 h-4 stroke-[2.5]" />
+                  ตรวจสอบรายงานและหลักฐาน
+                </Link>
+              )}
+              {isAdmin && (
+                <Link
+                  to="/admin/users"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+                >
+                  <Layers className="w-4 h-4 stroke-[2.5]" />
+                  จัดการระบบผู้ใช้งาน
+                </Link>
+              )}
               <Link
-                to="/my-records"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+                to="/tracking"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-slate-900 hover:bg-slate-100 font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
               >
-                <FileText className="w-4 h-4 stroke-[2.5]" />
-                เริ่มบันทึกและแนบหลักฐาน
+                <span>ติดตามความคืบหน้าเกณฑ์ 8 ด้าน</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </Link>
-            )}
-            {isReviewer && (
-              <Link
-                to="/reviews"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+            </div>
+          </div>
+
+          {/* ตัวกรองเลือกปีการศึกษาและหลักสูตรบน Dashboard */}
+          <div className="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 space-y-3 lg:w-72 flex-shrink-0">
+            <div>
+              <label className="block text-[11px] font-extrabold text-blue-100 uppercase tracking-wider mb-1">
+                ปีการศึกษา (Academic Year)
+              </label>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-black border-2 border-white/60 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-xs"
               >
-                <FileCheck2 className="w-4 h-4 stroke-[2.5]" />
-                ตรวจสอบรายงานและหลักฐาน
-              </Link>
-            )}
-            {isAdmin && (
-              <Link
-                to="/admin/users"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+                {years.map(y => (
+                  <option key={y} value={y}>ปีการศึกษา {y}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold text-blue-100 uppercase tracking-wider mb-1">
+                ขอบเขตหลักสูตร (Course)
+              </label>
+              <select
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-black border-2 border-white/60 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-xs"
               >
-                <Layers className="w-4 h-4 stroke-[2.5]" />
-                จัดการระบบผู้ใช้งาน
-              </Link>
-            )}
-            <Link
-              to="/tracking"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-slate-900 hover:bg-slate-100 font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
-            >
-              <span>ติดตามความคืบหน้าเกณฑ์ 8 ด้าน</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </Link>
+                <option value="">ทุกหลักสูตร (รวมทั้งหมด)</option>
+                {courses.map(c => (
+                  <option key={c._id} value={c._id}>
+                    {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
