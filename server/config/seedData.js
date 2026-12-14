@@ -8,7 +8,7 @@
  *  3. รายการสิทธิ์การใช้งาน (Permissions) ทั้งหมด 12 รายการ
  *  4. บทบาทผู้ใช้ (Roles) ทั้ง 3 บทบาท:
  *     - ผู้ดูแลระบบ (Admin)
- *     - อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์ (Lecturer)
+ *     - อาจารย์ (Lecturer)
  *     - ผู้รับผิดชอบ AUN-QA (Committee / Reviewer)
  *  5. บัญชีผู้ใช้งานเริ่มต้น 3 บัญชี (admin/admin123, lecturer/lecturer123, reviewer/reviewer123)
  *  6. เกณฑ์ AUN-QA Version 4.0 ครบทั้ง 8 หมวด (17 ข้อย่อย) ปีการศึกษา 2567
@@ -34,10 +34,20 @@ const seedInitialData = async () => {
     if (userCount === 0) {
       const restored = await restoreDbFromFile();
       if (restored) {
+        await Role.updateOne(
+          { role_name: 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์' },
+          { $set: { role_name: 'อาจารย์' } }
+        );
         console.log('Database restored from disk backup successfully.');
         return;
       }
     }
+
+    // อัปเดตชื่อบทบาทอาจารย์ให้กระชับเป็น "อาจารย์" (Auto-Migration)
+    await Role.updateOne(
+      { role_name: 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์' },
+      { $set: { role_name: 'อาจารย์' } }
+    );
 
     // ซิงค์บทบาท role_ids ให้กับผู้ใช้งานเดิมที่ยังไม่มี role_ids (Auto-Migration สำหรับ 1 บัญชีหลายสิทธิ์)
     const usersNeedingSync = await User.find({
@@ -106,7 +116,7 @@ const seedInitialData = async () => {
     });
 
     const lecturerRole = await Role.create({
-      role_name: 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์',
+      role_name: 'อาจารย์',
       permission_ids: [
         permMap['view_dashboard'],
         permMap['edit_profile'],

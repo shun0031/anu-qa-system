@@ -34,7 +34,7 @@ const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen }) => {
     if (roleName === 'ผู้รับผิดชอบ AUN-QA') {
       return { label: 'ผู้รับผิดชอบ AUN-QA', short: 'กรรมการ QA', color: 'bg-purple-600 text-white' };
     }
-    return { label: 'อาจารย์ผู้รับผิดชอบ', short: 'อาจารย์', color: 'bg-blue-600 text-white' };
+    return { label: 'อาจารย์', short: 'อาจารย์', color: 'bg-blue-600 text-white' };
   };
 
   // ป้ายแสดงบทบาทของผู้ใช้ (รองรับ 1 บัญชีมีหลายสิทธิ์)

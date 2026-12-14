@@ -110,7 +110,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const isAdmin = hasRole('ผู้ดูแลระบบ');
-  const isLecturer = hasRole('อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์');
+  const isLecturer = hasRole('อาจารย์') || hasRole('อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์');
   const isReviewer = hasRole('ผู้รับผิดชอบ AUN-QA');
 
   return (

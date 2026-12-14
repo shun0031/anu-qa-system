@@ -103,7 +103,7 @@ const RolePermissionManagement = () => {
                 <th className="py-3.5 px-5">ฟังก์ชันและโมดูลการทำงาน</th>
                 <th className="py-3.5 px-4 text-center">ผู้ดูแลระบบ<br/>(Admin)</th>
                 <th className="py-3.5 px-4 text-center">ผู้รับผิดชอบ AUN-QA<br/>(Committee)</th>
-                <th className="py-3.5 px-4 text-center">อาจารย์ในสาขา<br/>(Lecturer)</th>
+                <th className="py-3.5 px-4 text-center">อาจารย์<br/>(Lecturer)</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 text-sm">

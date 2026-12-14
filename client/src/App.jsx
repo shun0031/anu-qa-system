@@ -137,11 +137,11 @@ function App() {
               }
             />
 
-            {/* กลุ่มเส้นทางของ: อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์ */}
+            {/* กลุ่มเส้นทางของ: อาจารย์ */}
             <Route
               path="/my-records"
               element={
-                <ProtectedLayout allowedRoles={['อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์', 'ผู้ดูแลระบบ']}>
+                <ProtectedLayout allowedRoles={['อาจารย์', 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์', 'ผู้ดูแลระบบ']}>
                   <MyRecords />
                 </ProtectedLayout>
               }
@@ -159,7 +159,7 @@ function App() {
             <Route
               path="/tracking"
               element={
-                <ProtectedLayout allowedRoles={['ผู้รับผิดชอบ AUN-QA', 'ผู้ดูแลระบบ', 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์']}>
+                <ProtectedLayout allowedRoles={['ผู้รับผิดชอบ AUN-QA', 'ผู้ดูแลระบบ', 'อาจารย์', 'อาจารย์ในสาขาเทคโนโลยีคอมพิวเตอร์']}>
                   <TrackingDashboard />
                 </ProtectedLayout>
               }
