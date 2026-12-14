@@ -16,6 +16,7 @@ const AunqaRecord = require('../models/AunqaRecord');
 const Criteria = require('../models/Criteria');
 const FileRecord = require('../models/FileRecord');
 const { logAction } = require('../middleware/logger');
+const { notifyLecturerReviewResult, notifyReviewersOnSubmit } = require('../utils/emailService');
 
 // -----------------------------------------------------------------------------
 // 1. ดึงรายการบันทึก AUN-QA ทั้งหมด พร้อมตัวกรอง (Filters)
@@ -150,6 +151,14 @@ const saveRecord = async (req, res) => {
       .populate('course_id')
       .populate('evidences.file_id');
 
+    // แจ้งเตือนผู้รับผิดชอบ AUN-QA ทางอีเมลแบบเบื้องหลัง (Non-blocking) เมื่ออาจารย์ส่งตรวจ
+    if (status === 'submitted') {
+      notifyReviewersOnSubmit({
+        record: populated,
+        lecturerName: req.user.full_name
+      }).catch(() => {});
+    }
+
     res.json({ message: 'บันทึกข้อมูลสำเร็จ', record: populated });
   } catch (error) {
     res.status(500).json({ message: 'ไม่สามารถบันทึกข้อมูลได้', error: error.message });
@@ -224,6 +233,14 @@ const reviewRecord = async (req, res) => {
       .populate('criteria_id')
       .populate('course_id')
       .populate('evidences.file_id');
+
+    // แจ้งเตือนอาจารย์ผู้จัดทำทางอีเมลแบบเบื้องหลัง (Non-blocking) เมื่อกรรมการยืนยันผลหรือส่งกลับแก้ไข
+    notifyLecturerReviewResult({
+      record: populated,
+      action,
+      reviewerName: req.user.full_name,
+      comment: review_comment
+    }).catch(() => {});
 
     res.json({
       message: action === 'confirmed' ? 'ยืนยันสถานะการบันทึกข้อมูลเรียบร้อยแล้ว' : 'ส่งกลับให้อาจารย์แก้ไขหลักฐานใหม่เรียบร้อยแล้ว',
