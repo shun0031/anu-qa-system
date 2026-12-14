@@ -24,6 +24,7 @@ import {
   AlertCircle,
   Lock
 } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
@@ -38,6 +39,7 @@ const Profile = () => {
   });
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // โหลดข้อมูลเดิมของผู้ใช้เข้าสู่ฟอร์ม
   useEffect(() => {
@@ -56,12 +58,11 @@ const Profile = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // บันทึกการเปลี่ยนแปลงข้อมูลส่วนตัวและรหัสผ่าน
-  const handleSubmit = async (e) => {
+  // ตรวจสอบความถูกต้องและเปิดหน้าต่างยืนยันซ้ำก่อนบันทึกข้อมูลส่วนตัว
+  const handleSubmit = (e) => {
     e.preventDefault();
     setMsg({ type: '', text: '' });
 
-    // ตรวจสอบความถูกต้องกรณีต้องการเปลี่ยนรหัสผ่าน
     if (formData.new_password) {
       if (formData.new_password !== formData.confirm_password) {
         setMsg({ type: 'error', text: 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน' });
@@ -73,6 +74,11 @@ const Profile = () => {
       }
     }
 
+    setConfirmOpen(true);
+  };
+
+  // บันทึกการเปลี่ยนแปลงข้อมูลส่วนตัวและรหัสผ่านจริงหลังผู้ใช้ยืนยัน
+  const confirmSaveProfile = async () => {
     setLoading(true);
     try {
       const res = await api.put('/auth/profile', {
@@ -85,6 +91,7 @@ const Profile = () => {
       });
 
       updateUser(res.data.user);
+      setConfirmOpen(false);
       setMsg({ type: 'success', text: res.data.message || 'บันทึกข้อมูลเรียบร้อยแล้ว' });
       setFormData(prev => ({
         ...prev,
@@ -93,6 +100,7 @@ const Profile = () => {
         confirm_password: ''
       }));
     } catch (err) {
+      setConfirmOpen(false);
       setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถบันทึกข้อมูลได้' });
     } finally {
       setLoading(false);
@@ -318,6 +326,21 @@ const Profile = () => {
           </form>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        variant="primary"
+        title="ยืนยันการบันทึกข้อมูลส่วนบุคคล"
+        message={
+          formData.new_password
+            ? 'ต้องการบันทึกข้อมูลส่วนตัวและเปลี่ยนรหัสผ่านใหม่ใช่หรือไม่?'
+            : 'ต้องการบันทึกการเปลี่ยนแปลงข้อมูลส่วนบุคคลใช่หรือไม่?'
+        }
+        confirmText="ยืนยันบันทึกข้อมูล"
+        loading={loading}
+        onConfirm={confirmSaveProfile}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 };

@@ -26,6 +26,7 @@ import {
   Shield,
   Building
 } from 'lucide-react';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const UserManagement = () => {
   // State รายชื่อผู้ใช้, บทบาท (Roles), และสาขาวิชา (Departments)
@@ -57,6 +58,15 @@ const UserManagement = () => {
     status: 'active'
   });
   const [newPassword, setNewPassword] = useState('');
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+    confirmText: 'ยืนยัน',
+    onConfirm: null
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   // ฟังก์ชันดึงข้อมูลผู้ใช้งานและข้อมูลประกอบ (Roles, Departments)
   const fetchUsersAndMeta = async () => {
@@ -170,53 +180,97 @@ const UserManagement = () => {
     setIsResetModalOpen(true);
   };
 
-  // ส่งข้อมูลฟอร์มเพิ่มหรือแก้ไขผู้ใช้ไปยัง API
-  const handleSubmitUser = async (e) => {
+  // ส่งข้อมูลฟอร์มเพิ่มหรือแก้ไขผู้ใช้ไปยัง API (ยืนยันซ้ำก่อนบันทึก)
+  const handleSubmitUser = (e) => {
     e.preventDefault();
     setModalError('');
     setMsg({ type: '', text: '' });
-    try {
-      if (selectedUser) {
-        await api.put(`/users/${selectedUser._id}`, form);
-        setMsg({ type: 'success', text: 'แก้ไขข้อมูลผู้ใช้สำเร็จ' });
-      } else {
-        await api.post('/users', form);
-        setMsg({ type: 'success', text: 'เพิ่มผู้ใช้งานใหม่สำเร็จ' });
-        setSearch(''); // ล้างช่องค้นหาเพื่อให้ผู้ใช้ใหม่แสดงในตารางทันที
+
+    setConfirmState({
+      open: true,
+      variant: selectedUser ? 'primary' : 'success',
+      title: selectedUser ? `ยืนยันการแก้ไขผู้ใช้ ${selectedUser.username}` : `ยืนยันการเพิ่มผู้ใช้งานใหม่`,
+      message: selectedUser
+        ? `ต้องการบันทึกการเปลี่ยนแปลงข้อมูลบัญชี "${form.full_name}" (${form.username}) ใช่หรือไม่?`
+        : `ต้องการสร้างบัญชีผู้ใช้ใหม่ "${form.full_name}" (${form.username}) ใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและอัปเดตรายชื่อล่าสุดทันที`,
+      confirmText: selectedUser ? 'ยืนยันบันทึกข้อมูล' : 'ยืนยันเพิ่มผู้ใช้',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          if (selectedUser) {
+            await api.put(`/users/${selectedUser._id}`, form);
+            setMsg({ type: 'success', text: 'แก้ไขข้อมูลผู้ใช้สำเร็จ' });
+          } else {
+            await api.post('/users', form);
+            setMsg({ type: 'success', text: 'เพิ่มผู้ใช้งานใหม่สำเร็จ' });
+            setSearch('');
+          }
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setIsModalOpen(false);
+          await fetchUsersAndMeta();
+        } catch (err) {
+          const errText = err.response?.data?.message || 'บันทึกข้อมูลไม่สำเร็จ';
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setModalError(errText);
+          setMsg({ type: 'error', text: errText });
+        } finally {
+          setConfirmLoading(false);
+        }
       }
-      setIsModalOpen(false);
-      fetchUsersAndMeta();
-    } catch (err) {
-      const errText = err.response?.data?.message || 'บันทึกข้อมูลไม่สำเร็จ';
-      setModalError(errText);
-      setMsg({ type: 'error', text: errText });
-    }
+    });
   };
 
-  // ส่งคำขอรีเซ็ตรหัสผ่านผู้ใช้งานไปยัง API
-  const handleResetPassword = async (e) => {
+  // ส่งคำขอรีเซ็ตรหัสผ่านผู้ใช้งานไปยัง API (ยืนยันซ้ำก่อนรีเซ็ต)
+  const handleResetPassword = (e) => {
     e.preventDefault();
-    try {
-      await api.put(`/users/${selectedUser._id}/reset-password`, {
-        new_password: newPassword
-      });
-      setMsg({ type: 'success', text: `รีเซ็ตรหัสผ่านของ ${selectedUser.username} เรียบร้อยแล้ว` });
-      setIsResetModalOpen(false);
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'รีเซ็ตรหัสผ่านไม่สำเร็จ' });
-    }
+    setConfirmState({
+      open: true,
+      variant: 'warning',
+      title: `ยืนยันการรีเซ็ตรหัสผ่าน`,
+      message: `ต้องการเปลี่ยนรหัสผ่านใหม่ให้บัญชี "${selectedUser?.full_name}" (${selectedUser?.username}) ใช่หรือไม่?`,
+      confirmText: 'ยืนยันรีเซ็ตรหัสผ่าน',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.put(`/users/${selectedUser._id}/reset-password`, {
+            new_password: newPassword
+          });
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setIsResetModalOpen(false);
+          setMsg({ type: 'success', text: `รีเซ็ตรหัสผ่านของ ${selectedUser.username} เรียบร้อยแล้ว` });
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'รีเซ็ตรหัสผ่านไม่สำเร็จ' });
+        } finally {
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
-  // ลบผู้ใช้งานออกจากระบบ
-  const handleDeleteUser = async (user) => {
-    if (!window.confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${user.full_name}" (${user.username})?`)) return;
-    try {
-      await api.delete(`/users/${user._id}`);
-      setMsg({ type: 'success', text: 'ลบผู้ใช้งานเรียบร้อยแล้ว' });
-      fetchUsersAndMeta();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบผู้ใช้งานได้' });
-    }
+  // ลบผู้ใช้งานออกจากระบบ (ใช้ ConfirmModal แทน window.confirm)
+  const handleDeleteUser = (user) => {
+    setConfirmState({
+      open: true,
+      variant: 'danger',
+      title: `ยืนยันการลบผู้ใช้งาน`,
+      message: `คุณแน่ใจหรือไม่ว่าต้องการลบบัญชี "${user.full_name}" (${user.username}) ออกจากระบบ?`,
+      confirmText: 'ยืนยันลบผู้ใช้',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.delete(`/users/${user._id}`);
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'success', text: 'ลบผู้ใช้งานเรียบร้อยแล้ว' });
+          await fetchUsersAndMeta();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบผู้ใช้งานได้' });
+        } finally {
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
   // กรองรายชื่อผู้ใช้ตามคำค้นหา (แบบปลอดภัย ป้องกัน null/undefined)
@@ -594,6 +648,17 @@ const UserManagement = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.variant}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        loading={confirmLoading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState(prev => ({ ...prev, open: false }))}
+      />
     </div>
   );
 };

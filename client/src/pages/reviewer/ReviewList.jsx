@@ -32,6 +32,7 @@ import {
   FileDown
 } from 'lucide-react';
 import StatusBadge from '../../components/StatusBadge'; // คอมโพเนนต์ป้ายสถานะ
+import ConfirmModal from '../../components/ConfirmModal';
 import { downloadElementAsPDF } from '../../utils/pdfExport';
 import logoImg from '../../assets/logo.png';
 
@@ -52,6 +53,8 @@ const ReviewList = () => {
   const [reviewComment, setReviewComment] = useState('');
   const [processing, setProcessing] = useState(false);
   const [alertMsg, setAlertMsg] = useState({ type: '', text: '' });
+  const [pageAlert, setPageAlert] = useState({ type: '', text: '' });
+  const [pendingReviewAction, setPendingReviewAction] = useState(null); // 'confirmed' | 'returned' | null
 
   // โหลดรายชื่อหลักสูตรและปีการศึกษาเริ่มต้น
   useEffect(() => {
@@ -104,33 +107,43 @@ const ReviewList = () => {
     setAlertMsg({ type: '', text: '' });
   };
 
-  // ดำเนินการยืนยันผล (confirmed) หรือส่งกลับแก้ไข (returned)
-  const handleReviewAction = async (action) => {
-    // หากส่งกลับแก้ไข ต้องบังคับให้อาจารย์ทราบเหตุผลและหลักฐานที่ขาดตกบกพร่อง
+  // เรียกหน้าต่างยืนยันซ้ำก่อนยืนยันผลหรือส่งกลับแก้ไข
+  const handleRequestReviewAction = (action) => {
     if (action === 'returned' && (!reviewComment || !reviewComment.trim())) {
       setAlertMsg({ type: 'error', text: 'กรุณากรอกความคิดเห็นและระบุหลักฐานที่ต้องการให้อาจารย์แนบเพิ่มเติม' });
       return;
     }
+    setAlertMsg({ type: '', text: '' });
+    setPendingReviewAction(action);
+  };
+
+  // ดำเนินการยืนยันผล (confirmed) หรือส่งกลับแก้ไข (returned) หลังผู้ใช้ยืนยันแล้ว
+  const handleReviewAction = async () => {
+    const action = pendingReviewAction;
+    if (!action || !activeRecord) return;
 
     setProcessing(true);
     setAlertMsg({ type: '', text: '' });
 
     try {
-      const res = await api.put(`/records/${activeRecord._id}/review`, {
+      await api.put(`/records/${activeRecord._id}/review`, {
         action,
         review_comment: reviewComment
       });
 
-      setAlertMsg({
+      const critNo = activeRecord.criteria_id?.criteria_no || '';
+      setPendingReviewAction(null);
+      setActiveRecord(null); // ปิดหน้าต่างป๊อปอัปลงอัตโนมัติ
+      await fetchRecords(); // ดึงข้อมูลล่าสุดมาแสดงในตารางทันที
+
+      setPageAlert({
         type: 'success',
         text: action === 'confirmed'
-          ? 'ยืนยันสถานะการบันทึกข้อมูลเรียบร้อยแล้ว'
-          : 'ส่งกลับเพื่อให้อาจารย์แก้ไขหลักฐานใหม่เรียบร้อยแล้ว'
+          ? `ยืนยันผลการประเมินข้อ ${critNo} เรียบร้อยแล้ว`
+          : `ส่งกลับข้อ ${critNo} เพื่อให้อาจารย์แก้ไขหลักฐานใหม่เรียบร้อยแล้ว`
       });
-
-      setActiveRecord(res.data.record);
-      fetchRecords(); // อัปเดตรายการใหม่
     } catch (err) {
+      setPendingReviewAction(null);
       setAlertMsg({ type: 'error', text: err.response?.data?.message || 'เกิดข้อผิดพลาดในการประเมิน' });
     } finally {
       setProcessing(false);
@@ -257,6 +270,32 @@ const ReviewList = () => {
       </div>
 
       {/* ==================== ส่วนที่ 2: ตารางรายการที่ต้องตรวจสอบ / แบบฟอร์มรายงานผล ==================== */}
+      {pageAlert.text && (
+        <div
+          className={`p-4 rounded-2xl text-sm font-bold flex items-center justify-between gap-2 border-2 ${
+            pageAlert.type === 'success'
+              ? 'bg-emerald-100 text-emerald-950 border-emerald-500'
+              : 'bg-rose-100 text-rose-950 border-rose-500'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {pageAlert.type === 'success' ? (
+              <CheckCircle className="w-5 h-5 flex-shrink-0 text-emerald-700" />
+            ) : (
+              <AlertTriangle className="w-5 h-5 flex-shrink-0 text-rose-700" />
+            )}
+            <span>{pageAlert.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageAlert({ type: '', text: '' })}
+            className="text-xs font-black px-2 py-1 rounded-lg hover:bg-black/5"
+          >
+            ปิด
+          </button>
+        </div>
+      )}
+
       <div id="review-list-content" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
         {/* หัวแบบฟอร์มรายงานทางการ (แสดงเฉพาะตอนสร้าง PDF / พิมพ์) */}
         <div className="pdf-only px-4 pt-3 pb-3.5 mb-3 border-b-2 border-slate-800 bg-white">
@@ -544,7 +583,7 @@ const ReviewList = () => {
                 <button
                   type="button"
                   disabled={processing}
-                  onClick={() => handleReviewAction('returned')}
+                  onClick={() => handleRequestReviewAction('returned')}
                   className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-2"
                 >
                   <AlertTriangle className="w-4 h-4 stroke-[2.5]" />
@@ -555,7 +594,7 @@ const ReviewList = () => {
                 <button
                   type="button"
                   disabled={processing}
-                  onClick={() => handleReviewAction('confirmed')}
+                  onClick={() => handleRequestReviewAction('confirmed')}
                   className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-2"
                 >
                   <CheckCircle className="w-4 h-4 stroke-[2.5]" />
@@ -566,6 +605,24 @@ const ReviewList = () => {
           </div>
         </div>
       )}
+
+      {/* หน้าต่างยืนยันซ้ำก่อนยืนยันผลหรือส่งกลับแก้ไข */}
+      <ConfirmModal
+        isOpen={Boolean(pendingReviewAction)}
+        variant={pendingReviewAction === 'confirmed' ? 'success' : 'danger'}
+        title={pendingReviewAction === 'confirmed' ? 'ยืนยันผลการประเมินตามเกณฑ์ AUN-QA' : 'ยืนยันการส่งกลับให้อาจารย์แก้ไข'}
+        message={
+          activeRecord
+            ? pendingReviewAction === 'confirmed'
+              ? `ต้องการยืนยันผลข้อเกณฑ์ ${activeRecord.criteria_id?.criteria_no} (รายงานโดย ${activeRecord.created_by?.full_name || '-'}) ใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและอัปเดตสถานะล่าสุดทันที`
+              : `ต้องการส่งกลับข้อเกณฑ์ ${activeRecord.criteria_id?.criteria_no} เพื่อให้อาจารย์แก้ไขหลักฐานตามความเห็นที่ระบุใช่หรือไม่?`
+            : ''
+        }
+        confirmText={pendingReviewAction === 'confirmed' ? 'ยืนยันผลประเมิน' : 'ยืนยันส่งกลับแก้ไข'}
+        loading={processing}
+        onConfirm={handleReviewAction}
+        onCancel={() => setPendingReviewAction(null)}
+      />
     </div>
   );
 };

@@ -22,6 +22,7 @@ import {
   CheckCircle,
   AlertCircle
 } from 'lucide-react';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const CourseManagement = () => {
   // State ข้อมูลหลักสูตรและสาขาวิชา
@@ -42,6 +43,15 @@ const CourseManagement = () => {
   // State Modal สำหรับเพิ่มสาขาวิชาใหม่
   const [isDeptModalOpen, setIsDeptModalOpen] = useState(false);
   const [deptName, setDeptName] = useState('');
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+    confirmText: 'ยืนยัน',
+    onConfirm: null
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   // ฟังก์ชันดึงข้อมูลหลักสูตรและสาขาวิชาจาก API
   const fetchData = async () => {
@@ -89,49 +99,90 @@ const CourseManagement = () => {
     setIsCourseModalOpen(true);
   };
 
-  // ส่งฟอร์มเพิ่มหรือแก้ไขหลักสูตร
-  const handleSubmitCourse = async (e) => {
+  // ส่งฟอร์มเพิ่มหรือแก้ไขหลักสูตร (ยืนยันซ้ำก่อนบันทึก)
+  const handleSubmitCourse = (e) => {
     e.preventDefault();
     setMsg({ type: '', text: '' });
-    try {
-      if (selectedCourse) {
-        await api.put(`/courses/${selectedCourse._id}`, courseForm);
-        setMsg({ type: 'success', text: 'แก้ไขหลักสูตรสำเร็จ' });
-      } else {
-        await api.post('/courses', courseForm);
-        setMsg({ type: 'success', text: 'เพิ่มหลักสูตรใหม่สำเร็จ' });
+    setConfirmState({
+      open: true,
+      variant: selectedCourse ? 'primary' : 'success',
+      title: selectedCourse ? 'ยืนยันการแก้ไขหลักสูตร' : 'ยืนยันการเพิ่มหลักสูตรใหม่',
+      message: `ต้องการบันทึกข้อมูลหลักสูตร "${courseForm.course_name}" ใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและอัปเดตรายการล่าสุดทันที`,
+      confirmText: 'ยืนยันบันทึกหลักสูตร',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          if (selectedCourse) {
+            await api.put(`/courses/${selectedCourse._id}`, courseForm);
+            setMsg({ type: 'success', text: 'แก้ไขหลักสูตรสำเร็จ' });
+          } else {
+            await api.post('/courses', courseForm);
+            setMsg({ type: 'success', text: 'เพิ่มหลักสูตรใหม่สำเร็จ' });
+          }
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setIsCourseModalOpen(false);
+          await fetchData();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถบันทึกหลักสูตรได้' });
+        } finally {
+          setConfirmLoading(false);
+        }
       }
-      setIsCourseModalOpen(false);
-      fetchData();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถบันทึกหลักสูตรได้' });
-    }
+    });
   };
 
-  // ลบหลักสูตร
-  const handleDeleteCourse = async (c) => {
-    if (!window.confirm(`คุณแน่ใจว่าต้องการลบหลักสูตร "${c.course_name}"?`)) return;
-    try {
-      await api.delete(`/courses/${c._id}`);
-      setMsg({ type: 'success', text: 'ลบหลักสูตรสำเร็จ' });
-      fetchData();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบหลักสูตรได้' });
-    }
+  // ลบหลักสูตร (ใช้ ConfirmModal แทน window.confirm)
+  const handleDeleteCourse = (c) => {
+    setConfirmState({
+      open: true,
+      variant: 'danger',
+      title: 'ยืนยันการลบหลักสูตร',
+      message: `คุณแน่ใจว่าต้องการลบหลักสูตร "${c.course_name}" ออกจากระบบ?`,
+      confirmText: 'ยืนยันลบหลักสูตร',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.delete(`/courses/${c._id}`);
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'success', text: 'ลบหลักสูตรสำเร็จ' });
+          await fetchData();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบหลักสูตรได้' });
+        } finally {
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
-  // ส่งฟอร์มเพิ่มสาขาวิชาใหม่
-  const handleSubmitDept = async (e) => {
+  // ส่งฟอร์มเพิ่มสาขาวิชาใหม่ (ยืนยันซ้ำก่อนบันทึก)
+  const handleSubmitDept = (e) => {
     e.preventDefault();
-    try {
-      await api.post('/courses/departments', { department_name: deptName });
-      setMsg({ type: 'success', text: 'เพิ่มสาขาวิชาสำเร็จ' });
-      setDeptName('');
-      setIsDeptModalOpen(false);
-      fetchData();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถเพิ่มสาขาวิชาได้' });
-    }
+    setConfirmState({
+      open: true,
+      variant: 'success',
+      title: 'ยืนยันการเพิ่มสาขาวิชา',
+      message: `ต้องการเพิ่มสาขาวิชา "${deptName}" เข้าสู่ระบบใช่หรือไม่?`,
+      confirmText: 'ยืนยันเพิ่มสาขาวิชา',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.post('/courses/departments', { department_name: deptName });
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'success', text: 'เพิ่มสาขาวิชาสำเร็จ' });
+          setDeptName('');
+          setIsDeptModalOpen(false);
+          await fetchData();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถเพิ่มสาขาวิชาได้' });
+        } finally {
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
   return (
@@ -356,6 +407,17 @@ const CourseManagement = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.variant}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        loading={confirmLoading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState(prev => ({ ...prev, open: false }))}
+      />
     </div>
   );
 };

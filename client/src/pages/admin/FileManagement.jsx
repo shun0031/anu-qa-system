@@ -26,6 +26,7 @@ import {
   CheckCircle,
   AlertCircle
 } from 'lucide-react';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const FileManagement = () => {
   // State รายการไฟล์, สถานะโหลด, คำค้นหา และตัวกรองประเภท
@@ -34,6 +35,8 @@ const FileManagement = () => {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const [pendingDeleteFile, setPendingDeleteFile] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // ดึงข้อมูลรายการไฟล์ทั้งหมดจากเซิร์ฟเวอร์
   const fetchFiles = async () => {
@@ -52,15 +55,24 @@ const FileManagement = () => {
     fetchFiles();
   }, []);
 
-  // ลบไฟล์ออกจากระบบ
-  const handleDelete = async (file) => {
-    if (!window.confirm(`คุณแน่ใจว่าต้องการลบไฟล์ "${file.original_name}" ออกจากระบบ?`)) return;
+  // เรียกยืนยันการลบไฟล์ออกจากระบบ
+  const handleDelete = (file) => {
+    setPendingDeleteFile(file);
+  };
+
+  const confirmDeleteFile = async () => {
+    if (!pendingDeleteFile) return;
+    setDeleting(true);
     try {
-      await api.delete(`/files/${file._id}`);
+      await api.delete(`/files/${pendingDeleteFile._id}`);
+      setPendingDeleteFile(null);
       setMsg({ type: 'success', text: 'ลบไฟล์สำเร็จ' });
-      fetchFiles();
+      await fetchFiles();
     } catch (err) {
+      setPendingDeleteFile(null);
       setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบไฟล์ได้' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -246,6 +258,17 @@ const FileManagement = () => {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(pendingDeleteFile)}
+        variant="danger"
+        title="ยืนยันการลบไฟล์หลักฐาน"
+        message={pendingDeleteFile ? `คุณแน่ใจหรือไม่ว่าต้องการลบไฟล์ "${pendingDeleteFile.original_name}" ออกจากระบบอย่างถาวร?` : ''}
+        confirmText="ยืนยันลบไฟล์"
+        loading={deleting}
+        onConfirm={confirmDeleteFile}
+        onCancel={() => setPendingDeleteFile(null)}
+      />
     </div>
   );
 };

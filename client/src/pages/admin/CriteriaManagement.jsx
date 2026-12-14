@@ -22,6 +22,7 @@ import {
   CheckCircle,
   AlertCircle
 } from 'lucide-react';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const CriteriaManagement = () => {
   // State ข้อมูลตัวกรองหลักสูตรและปีการศึกษา
@@ -51,6 +52,15 @@ const CriteriaManagement = () => {
   const [cloneToYear, setCloneToYear] = useState('2567');
   const [cloning, setCloning] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+    confirmText: 'ยืนยัน',
+    onConfirm: null
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   // โหลดรายชื่อหลักสูตรและปีการศึกษาทั้งหมดที่มีในระบบ
   const fetchMeta = async () => {
@@ -116,38 +126,65 @@ const CriteriaManagement = () => {
     setIsModalOpen(true);
   };
 
-  // ส่งข้อมูลฟอร์มเพิ่มหรือแก้ไขเกณฑ์
-  const handleSubmit = async (e) => {
+  // ส่งข้อมูลฟอร์มเพิ่มหรือแก้ไขเกณฑ์ (เปิดหน้าต่างยืนยันซ้ำก่อนบันทึก)
+  const handleSubmit = (e) => {
     e.preventDefault();
     setMsg({ type: '', text: '' });
-    try {
-      if (selectedCriteria) {
-        await api.put(`/criteria/${selectedCriteria._id}`, form);
-        setMsg({ type: 'success', text: 'แก้ไขเกณฑ์สำเร็จ' });
-      } else {
-        await api.post('/criteria', {
-          ...form,
-          course_id: selectedCourse
-        });
-        setMsg({ type: 'success', text: 'เพิ่มเกณฑ์ AUN-QA สำเร็จ' });
+    setConfirmState({
+      open: true,
+      variant: 'primary',
+      title: selectedCriteria ? `ยืนยันการแก้ไขเกณฑ์ ${form.criteria_no}` : `ยืนยันการเพิ่มเกณฑ์ ${form.criteria_no}`,
+      message: `ต้องการบันทึกข้อเกณฑ์ "${form.criteria_no}: ${form.criteria_name}" สำหรับปีการศึกษา ${form.academic_year} ใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและอัปเดตรายการล่าสุดทันที`,
+      confirmText: 'ยืนยันบันทึกเกณฑ์',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          if (selectedCriteria) {
+            await api.put(`/criteria/${selectedCriteria._id}`, form);
+            setMsg({ type: 'success', text: 'แก้ไขเกณฑ์สำเร็จ' });
+          } else {
+            await api.post('/criteria', {
+              ...form,
+              course_id: selectedCourse
+            });
+            setMsg({ type: 'success', text: 'เพิ่มเกณฑ์ AUN-QA สำเร็จ' });
+          }
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setIsModalOpen(false);
+          await fetchCriteria();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'บันทึกเกณฑ์ไม่สำเร็จ' });
+        } finally {
+          setConfirmLoading(false);
+        }
       }
-      setIsModalOpen(false);
-      fetchCriteria();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'บันทึกเกณฑ์ไม่สำเร็จ' });
-    }
+    });
   };
 
-  // ลบเกณฑ์ออกจากระบบ
-  const handleDelete = async (crit) => {
-    if (!window.confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบเกณฑ์ "${crit.criteria_no}"?`)) return;
-    try {
-      await api.delete(`/criteria/${crit._id}`);
-      setMsg({ type: 'success', text: 'ลบเกณฑ์เรียบร้อยแล้ว' });
-      fetchCriteria();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบเกณฑ์ได้' });
-    }
+  // ลบเกณฑ์ออกจากระบบ (ใช้ ConfirmModal แทน window.confirm)
+  const handleDelete = (crit) => {
+    setConfirmState({
+      open: true,
+      variant: 'danger',
+      title: `ยืนยันการลบเกณฑ์ ${crit.criteria_no}`,
+      message: `คุณแน่ใจหรือไม่ว่าต้องการลบเกณฑ์ "${crit.criteria_no}: ${crit.criteria_name}" ออกจากระบบ?`,
+      confirmText: 'ยืนยันลบเกณฑ์',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.delete(`/criteria/${crit._id}`);
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'success', text: 'ลบเกณฑ์เรียบร้อยแล้ว' });
+          await fetchCriteria();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถลบเกณฑ์ได้' });
+        } finally {
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
   // เปิด Modal ดึง/คัดลอกเกณฑ์ข้ามหลักสูตรหรือข้ามปี
@@ -160,53 +197,83 @@ const CriteriaManagement = () => {
     setIsCloneModalOpen(true);
   };
 
-  // ดำเนินการคัดลอกเกณฑ์ข้ามหลักสูตร หรือข้ามปีการศึกษา
-  const handleCloneCriteria = async (e) => {
+  // ดำเนินการคัดลอกเกณฑ์ข้ามหลักสูตร หรือข้ามปีการศึกษา (ยืนยันซ้ำก่อนคัดลอก)
+  const handleCloneCriteria = (e) => {
     e.preventDefault();
     setMsg({ type: '', text: '' });
-    setCloning(true);
-    try {
-      const res = await api.post('/criteria/clone', {
-        from_course_id: cloneFromCourse,
-        to_course_id: cloneToCourse,
-        from_year: cloneFromYear,
-        to_year: cloneToYear
-      });
-      setMsg({ type: 'success', text: res.data.message });
-      setIsCloneModalOpen(false);
-      if (!years.includes(cloneToYear)) {
-        setYears([...years, cloneToYear].sort().reverse());
+    const fromName = courses.find(c => c._id === cloneFromCourse)?.course_name || 'หลักสูตรต้นทาง';
+    const toName = courses.find(c => c._id === cloneToCourse)?.course_name || 'หลักสูตรปลายทาง';
+
+    setConfirmState({
+      open: true,
+      variant: 'primary',
+      title: 'ยืนยันการดึง / คัดลอกเกณฑ์',
+      message: `ต้องการคัดลอกเกณฑ์จาก "${fromName}" (ปี ${cloneFromYear}) ไปยัง "${toName}" (ปี ${cloneToYear}) ใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและโหลดเกณฑ์ล่าสุดมาแสดงทันที`,
+      confirmText: 'ยืนยันดึง/คัดลอก',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setCloning(true);
+        try {
+          const res = await api.post('/criteria/clone', {
+            from_course_id: cloneFromCourse,
+            to_course_id: cloneToCourse,
+            from_year: cloneFromYear,
+            to_year: cloneToYear
+          });
+          setMsg({ type: 'success', text: res.data.message });
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setIsCloneModalOpen(false);
+          if (!years.includes(cloneToYear)) {
+            setYears([...years, cloneToYear].sort().reverse());
+          }
+          if (cloneToCourse === selectedCourse && cloneToYear === selectedYear) {
+            await fetchCriteria();
+          } else {
+            setSelectedCourse(cloneToCourse);
+            setSelectedYear(cloneToYear);
+          }
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'คัดลอกเกณฑ์ไม่สำเร็จ' });
+        } finally {
+          setCloning(false);
+          setConfirmLoading(false);
+        }
       }
-      if (cloneToCourse === selectedCourse && cloneToYear === selectedYear) {
-        fetchCriteria();
-      } else {
-        setSelectedCourse(cloneToCourse);
-        setSelectedYear(cloneToYear);
-      }
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'คัดลอกเกณฑ์ไม่สำเร็จ' });
-    } finally {
-      setCloning(false);
-    }
+    });
   };
 
-  // นำเข้าเกณฑ์มาตรฐาน AUN-QA V4.0 (53 ข้อ) เข้าสู่หลักสูตรและปีที่เลือกโดยตรง
-  const handleSeedStandard = async () => {
+  // นำเข้าเกณฑ์มาตรฐาน AUN-QA V4.0 (53 ข้อ) เข้าสู่หลักสูตรและปีที่เลือก (ยืนยันซ้ำก่อนนำเข้า)
+  const handleSeedStandard = () => {
     if (!selectedCourse || !selectedYear) return;
-    setMsg({ type: '', text: '' });
-    setSeeding(true);
-    try {
-      const res = await api.post('/criteria/seed-standard', {
-        course_id: selectedCourse,
-        academic_year: selectedYear
-      });
-      setMsg({ type: 'success', text: res.data.message });
-      fetchCriteria();
-    } catch (err) {
-      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถนำเข้าเกณฑ์มาตรฐานได้' });
-    } finally {
-      setSeeding(false);
-    }
+    const courseName = courses.find(c => c._id === selectedCourse)?.course_name || 'หลักสูตรที่เลือก';
+    setConfirmState({
+      open: true,
+      variant: 'success',
+      title: 'ยืนยันการนำเข้าเกณฑ์มาตรฐาน 53 ข้อ',
+      message: `ต้องการนำเข้าเกณฑ์มาตรฐาน AUN-QA Version 4.0 ทั้ง 8 หมวด (53 ข้อ) เข้าสู่ "${courseName}" ปีการศึกษา ${selectedYear} ใช่หรือไม่?`,
+      confirmText: 'ยืนยันนำเข้า 53 ข้อ',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setMsg({ type: '', text: '' });
+        setSeeding(true);
+        try {
+          const res = await api.post('/criteria/seed-standard', {
+            course_id: selectedCourse,
+            academic_year: selectedYear
+          });
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'success', text: res.data.message });
+          await fetchCriteria();
+        } catch (err) {
+          setConfirmState(prev => ({ ...prev, open: false }));
+          setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถนำเข้าเกณฑ์มาตรฐานได้' });
+        } finally {
+          setSeeding(false);
+          setConfirmLoading(false);
+        }
+      }
+    });
   };
 
   return (
@@ -549,6 +616,17 @@ const CriteriaManagement = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.variant}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        loading={confirmLoading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState(prev => ({ ...prev, open: false }))}
+      />
     </div>
   );
 };

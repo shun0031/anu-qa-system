@@ -38,6 +38,7 @@ import {
   FileDown
 } from 'lucide-react';
 import StatusBadge from '../../components/StatusBadge'; // คอมโพเนนต์ป้ายสถานะ
+import ConfirmModal from '../../components/ConfirmModal';
 import { downloadElementAsPDF } from '../../utils/pdfExport';
 import logoImg from '../../assets/logo.png';
 
@@ -73,6 +74,8 @@ const MyRecords = () => {
   // State แจ้งสถานะการบันทึกและข้อความแจ้งเตือน
   const [saving, setSaving] = useState(false);
   const [alertMsg, setAlertMsg] = useState({ type: '', text: '' });
+  const [pageAlert, setPageAlert] = useState({ type: '', text: '' });
+  const [pendingSubmitStatus, setPendingSubmitStatus] = useState(null); // 'draft' | 'submitted' | null
 
   // โหลดรายการหลักสูตรและปีการศึกษาเริ่มต้นเมื่อเข้าสู่หน้าเว็บ
   useEffect(() => {
@@ -235,8 +238,17 @@ const MyRecords = () => {
     }));
   };
 
-  // ฟังก์ชันบันทึกข้อมูล (ส่งค่า submitStatus เป็น 'draft' หรือ 'submitted')
-  const handleSave = async (submitStatus) => {
+  // ฟังก์ชันเรียกเปิดหน้าต่างยืนยันก่อนบันทึกหรือส่งรายงาน
+  const handleRequestSave = (submitStatus) => {
+    setAlertMsg({ type: '', text: '' });
+    setPendingSubmitStatus(submitStatus);
+  };
+
+  // ฟังก์ชันบันทึกข้อมูลจริงหลังผู้ใช้ยืนยันแล้ว (ส่งค่า submitStatus เป็น 'draft' หรือ 'submitted')
+  const handleSave = async () => {
+    const submitStatus = pendingSubmitStatus;
+    if (!submitStatus || !activeCriteria) return;
+
     setSaving(true);
     setAlertMsg({ type: '', text: '' });
 
@@ -261,16 +273,29 @@ const MyRecords = () => {
       const res = await api.post('/records', payload);
       const saved = res.data.record;
 
-      setRecordsMap(prev => ({ ...prev, [activeCriteria._id]: saved }));
-      setCurrentRecord(saved);
+      // ดึงข้อมูลล่าสุดกลับมาแสดงในตารางและปิดหน้าต่างป๊อปอัปลงอัตโนมัติ
+      const recRes = await api.get(`/records?course_id=${selectedCourse}&academic_year=${selectedYear}`);
+      const refreshedMap = {};
+      recRes.data.forEach((r) => {
+        const cId = r.criteria_id?._id || r.criteria_id;
+        refreshedMap[cId] = r;
+      });
+      if (saved && saved.criteria_id) {
+        const cId = saved.criteria_id._id || saved.criteria_id;
+        refreshedMap[cId] = saved;
+      }
+      setRecordsMap(refreshedMap);
 
-      setAlertMsg({
+      setPendingSubmitStatus(null);
+      setActiveCriteria(null);
+      setPageAlert({
         type: 'success',
         text: submitStatus === 'submitted'
-          ? 'ส่งรายงานและหลักฐานเพื่อขอรับการประเมินเรียบร้อยแล้ว'
-          : 'บันทึกฉบับร่างเรียบร้อยแล้ว'
+          ? `ส่งรายงานข้อ ${activeCriteria.criteria_no} และหลักฐานเพื่อขอรับการประเมินเรียบร้อยแล้ว`
+          : `บันทึกฉบับร่างข้อ ${activeCriteria.criteria_no} เรียบร้อยแล้ว`
       });
     } catch (err) {
+      setPendingSubmitStatus(null);
       setAlertMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถบันทึกได้' });
     } finally {
       setSaving(false);
@@ -337,6 +362,32 @@ const MyRecords = () => {
       </div>
 
       {/* ==================== ส่วนที่ 2: ตารางรายการเกณฑ์ AUN-QA ทั้งหมด ==================== */}
+      {pageAlert.text && (
+        <div
+          className={`p-4 rounded-2xl text-sm font-bold flex items-center justify-between gap-2 border-2 ${
+            pageAlert.type === 'success'
+              ? 'bg-emerald-100 text-emerald-950 border-emerald-500'
+              : 'bg-rose-100 text-rose-950 border-rose-500'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {pageAlert.type === 'success' ? (
+              <CheckCircle className="w-5 h-5 flex-shrink-0 text-emerald-700" />
+            ) : (
+              <AlertTriangle className="w-5 h-5 flex-shrink-0 text-rose-700" />
+            )}
+            <span>{pageAlert.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageAlert({ type: '', text: '' })}
+            className="text-xs font-black px-2 py-1 rounded-lg hover:bg-black/5"
+          >
+            ปิด
+          </button>
+        </div>
+      )}
+
       <div id="my-records-content" data-pdf-wrap="true" className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
         {/* หัวแบบฟอร์มรายงาน SAR สำหรับส่งออก PDF */}
         <div className="pdf-only px-4 pt-3 pb-3.5 mb-2 border-b-2 border-slate-800 bg-white">
@@ -731,7 +782,7 @@ const MyRecords = () => {
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={() => handleSave('draft')}
+                  onClick={() => handleRequestSave('draft')}
                   className="px-4 py-2.5 bg-white border-2 border-slate-300 hover:bg-slate-100 text-slate-900 font-black rounded-xl text-xs shadow-xs transition"
                 >
                   {saving ? 'กำลังบันทึก...' : 'บันทึกแบบร่าง (Draft)'}
@@ -740,7 +791,7 @@ const MyRecords = () => {
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={() => handleSave('submitted')}
+                  onClick={() => handleRequestSave('submitted')}
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-2"
                 >
                   <Send className="w-4 h-4 stroke-[2.5]" />
@@ -751,6 +802,24 @@ const MyRecords = () => {
           </div>
         </div>
       )}
+
+      {/* หน้าต่างยืนยันซ้ำก่อนบันทึกแบบร่างหรือส่งตรวจ */}
+      <ConfirmModal
+        isOpen={Boolean(pendingSubmitStatus)}
+        variant={pendingSubmitStatus === 'submitted' ? 'success' : 'primary'}
+        title={pendingSubmitStatus === 'submitted' ? 'ยืนยันการส่งรายงานประเมินตนเอง' : 'ยืนยันการบันทึกฉบับร่าง'}
+        message={
+          activeCriteria
+            ? pendingSubmitStatus === 'submitted'
+              ? `ต้องการยืนยันการส่งข้อมูลข้อเกณฑ์ ${activeCriteria.criteria_no} (แนบหลักฐาน ${currentRecord.evidences?.length || 0} รายการ) ให้ผู้รับผิดชอบ AUN-QA ตรวจสอบใช่หรือไม่?\n\nเมื่อยืนยันแล้ว หน้าต่างจะปิดลงและอัปเดตสถานะล่าสุดทันที`
+              : `ต้องการบันทึกข้อมูลข้อเกณฑ์ ${activeCriteria.criteria_no} (แนบหลักฐาน ${currentRecord.evidences?.length || 0} รายการ) เป็นฉบับร่างใช่หรือไม่?`
+            : ''
+        }
+        confirmText={pendingSubmitStatus === 'submitted' ? 'ยืนยันส่งตรวจ' : 'ยืนยันบันทึกฉบับร่าง'}
+        loading={saving}
+        onConfirm={handleSave}
+        onCancel={() => setPendingSubmitStatus(null)}
+      />
     </div>
   );
 };
