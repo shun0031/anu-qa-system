@@ -43,10 +43,14 @@ const CriteriaManagement = () => {
     academic_year: '2567'
   });
 
-  // State สำหรับ Modal คัดลอกเกณฑ์ข้ามปีการศึกษา
+  // State สำหรับ Modal ดึง/คัดลอกเกณฑ์ข้ามหลักสูตรหรือข้ามปีการศึกษา
   const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
+  const [cloneFromCourse, setCloneFromCourse] = useState('');
+  const [cloneToCourse, setCloneToCourse] = useState('');
   const [cloneFromYear, setCloneFromYear] = useState('2567');
-  const [cloneToYear, setCloneToYear] = useState('2568');
+  const [cloneToYear, setCloneToYear] = useState('2567');
+  const [cloning, setCloning] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   // โหลดรายชื่อหลักสูตรและปีการศึกษาทั้งหมดที่มีในระบบ
   const fetchMeta = async () => {
@@ -146,13 +150,25 @@ const CriteriaManagement = () => {
     }
   };
 
-  // ดำเนินการคัดลอกเกณฑ์จากปีการศึกษาเดิมไปยังปีการศึกษาใหม่
+  // เปิด Modal ดึง/คัดลอกเกณฑ์ข้ามหลักสูตรหรือข้ามปี
+  const handleOpenCloneModal = () => {
+    const otherCourse = courses.find(c => c._id !== selectedCourse);
+    setCloneFromCourse(otherCourse ? otherCourse._id : selectedCourse);
+    setCloneToCourse(selectedCourse);
+    setCloneFromYear(selectedYear || years[0] || '2567');
+    setCloneToYear(selectedYear || years[0] || '2567');
+    setIsCloneModalOpen(true);
+  };
+
+  // ดำเนินการคัดลอกเกณฑ์ข้ามหลักสูตร หรือข้ามปีการศึกษา
   const handleCloneCriteria = async (e) => {
     e.preventDefault();
     setMsg({ type: '', text: '' });
+    setCloning(true);
     try {
       const res = await api.post('/criteria/clone', {
-        course_id: selectedCourse,
+        from_course_id: cloneFromCourse,
+        to_course_id: cloneToCourse,
         from_year: cloneFromYear,
         to_year: cloneToYear
       });
@@ -161,9 +177,35 @@ const CriteriaManagement = () => {
       if (!years.includes(cloneToYear)) {
         setYears([...years, cloneToYear].sort().reverse());
       }
-      setSelectedYear(cloneToYear);
+      if (cloneToCourse === selectedCourse && cloneToYear === selectedYear) {
+        fetchCriteria();
+      } else {
+        setSelectedCourse(cloneToCourse);
+        setSelectedYear(cloneToYear);
+      }
     } catch (err) {
       setMsg({ type: 'error', text: err.response?.data?.message || 'คัดลอกเกณฑ์ไม่สำเร็จ' });
+    } finally {
+      setCloning(false);
+    }
+  };
+
+  // นำเข้าเกณฑ์มาตรฐาน AUN-QA V4.0 (53 ข้อ) เข้าสู่หลักสูตรและปีที่เลือกโดยตรง
+  const handleSeedStandard = async () => {
+    if (!selectedCourse || !selectedYear) return;
+    setMsg({ type: '', text: '' });
+    setSeeding(true);
+    try {
+      const res = await api.post('/criteria/seed-standard', {
+        course_id: selectedCourse,
+        academic_year: selectedYear
+      });
+      setMsg({ type: 'success', text: res.data.message });
+      fetchCriteria();
+    } catch (err) {
+      setMsg({ type: 'error', text: err.response?.data?.message || 'ไม่สามารถนำเข้าเกณฑ์มาตรฐานได้' });
+    } finally {
+      setSeeding(false);
     }
   };
 
@@ -204,12 +246,25 @@ const CriteriaManagement = () => {
           </select>
 
           <button
-            onClick={() => setIsCloneModalOpen(true)}
+            onClick={handleOpenCloneModal}
             className="px-3.5 py-2 bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-black shadow-xs flex items-center gap-1.5 transition"
+            title="ดึงเกณฑ์จากหลักสูตรอื่น หรือคัดลอกข้ามปีการศึกษา"
           >
             <Copy className="w-4 h-4 text-slate-600 stroke-[2.5]" />
-            <span>คัดลอกเกณฑ์ข้ามปี</span>
+            <span>ดึงจากหลักสูตรอื่น / คัดลอกปี</span>
           </button>
+
+          {criteriaList.length < 53 && (
+            <button
+              onClick={handleSeedStandard}
+              disabled={seeding}
+              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-xs font-black shadow-sm flex items-center gap-1.5 transition"
+              title="นำเข้าเกณฑ์มาตรฐาน AUN-QA Version 4.0 ครบ 8 หมวด (53 ข้อ) เข้าสู่หลักสูตรนี้"
+            >
+              <ListOrdered className="w-4 h-4 stroke-[2.5]" />
+              <span>{seeding ? 'กำลังนำเข้า...' : 'นำเข้าเกณฑ์มาตรฐาน 53 ข้อ'}</span>
+            </button>
+          )}
 
           <button
             onClick={handleOpenCreate}
@@ -246,6 +301,29 @@ const CriteriaManagement = () => {
 
         {loading ? (
           <div className="p-12 text-center text-sm font-bold text-slate-400">กำลังโหลดเกณฑ์...</div>
+        ) : criteriaList.length === 0 ? (
+          <div className="p-12 text-center space-y-3">
+            <p className="text-sm font-bold text-slate-500">
+              ยังไม่มีเกณฑ์ AUN-QA ในหลักสูตรและปีการศึกษาที่เลือก ({selectedYear})
+            </p>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <button
+                onClick={handleOpenCloneModal}
+                className="px-4 py-2 bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-black shadow-xs inline-flex items-center gap-1.5 transition"
+              >
+                <Copy className="w-4 h-4 text-blue-600 stroke-[2.5]" />
+                <span>ดึงเกณฑ์จากหลักสูตรอื่น</span>
+              </button>
+              <button
+                onClick={handleSeedStandard}
+                disabled={seeding}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-xs inline-flex items-center gap-1.5 transition"
+              >
+                <ListOrdered className="w-4 h-4 stroke-[2.5]" />
+                <span>นำเข้าเกณฑ์มาตรฐาน AUN-QA 53 ข้อ</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -377,14 +455,34 @@ const CriteriaManagement = () => {
         </div>
       )}
 
-      {/* ==================== ส่วนที่ 4: Modal คัดลอกเกณฑ์ข้ามปีการศึกษา ==================== */}
+      {/* ==================== ส่วนที่ 4: Modal ดึงเกณฑ์จากหลักสูตรอื่น / คัดลอกข้ามปี ==================== */}
       {isCloneModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border-2 border-slate-300 w-full max-w-sm p-6 space-y-4">
+          <div className="bg-white rounded-3xl shadow-2xl border-2 border-slate-300 w-full max-w-md p-6 space-y-4">
             <h2 className="text-base font-black text-slate-900">
-              คัดลอกเกณฑ์ AUN-QA ไปยังปีการศึกษาใหม่
+              ดึงเกณฑ์จากหลักสูตรอื่น / คัดลอกข้ามปี
             </h2>
-            <form onSubmit={handleCloneCriteria} className="space-y-4">
+            <p className="text-xs font-medium text-slate-600">
+              เลือกหลักสูตรและปีการศึกษาต้นทาง เพื่อคัดลอกหัวข้อเกณฑ์ไปยังหลักสูตรปลายทางที่ต้องการ
+            </p>
+            <form onSubmit={handleCloneCriteria} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-black text-slate-800 mb-1">
+                  หลักสูตรต้นทาง (ดึงเกณฑ์มาจาก)
+                </label>
+                <select
+                  value={cloneFromCourse}
+                  onChange={(e) => setCloneFromCourse(e.target.value)}
+                  className="w-full px-3 py-2 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white"
+                >
+                  {courses.map(c => (
+                    <option key={c._id} value={c._id}>
+                      {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs font-black text-slate-800 mb-1">
                   ปีการศึกษาต้นทาง
@@ -400,14 +498,31 @@ const CriteriaManagement = () => {
                 </select>
               </div>
 
+              <div className="pt-2 border-t border-slate-200">
+                <label className="block text-xs font-black text-slate-800 mb-1">
+                  หลักสูตรปลายทาง (นำไปใส่ที่)
+                </label>
+                <select
+                  value={cloneToCourse}
+                  onChange={(e) => setCloneToCourse(e.target.value)}
+                  className="w-full px-3 py-2 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white"
+                >
+                  {courses.map(c => (
+                    <option key={c._id} value={c._id}>
+                      {c.course_name}{c.status === 'inactive' ? ' (ปิดใช้งาน)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs font-black text-slate-800 mb-1">
-                  ปีการศึกษาปลายทาง (สร้างใหม่)
+                  ปีการศึกษาปลายทาง
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="เช่น 2568"
+                  placeholder="เช่น 2567, 2568, 2569"
                   value={cloneToYear}
                   onChange={(e) => setCloneToYear(e.target.value)}
                   className="w-full px-3 py-2 border-2 border-slate-300 rounded-xl text-xs font-bold"
@@ -424,9 +539,10 @@ const CriteriaManagement = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black"
+                  disabled={cloning}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-xs font-black"
                 >
-                  เริ่มคัดลอก
+                  {cloning ? 'กำลังคัดลอก...' : 'เริ่มดึง / คัดลอกเกณฑ์'}
                 </button>
               </div>
             </form>

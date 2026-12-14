@@ -10,6 +10,7 @@
 
 const Criteria = require('../models/Criteria');
 const { logAction } = require('../middleware/logger');
+const { AUNQA_V4_CRITERIA } = require('../config/aunqaCriteriaV4');
 
 // 1. ดึงรายการเกณฑ์ AUN-QA กรองตามหลักสูตรและปีการศึกษา
 const getCriteria = async (req, res) => {
@@ -110,25 +111,36 @@ const deleteCriteria = async (req, res) => {
   }
 };
 
-// 6. คัดลอกเกณฑ์ทั้งหมดจากปีการศึกษาเดิมไปยังปีการศึกษาใหม่ (Clone Criteria)
+// 6. คัดลอกเกณฑ์ข้ามปีการศึกษา หรือ ดึงเกณฑ์จากหลักสูตรอื่น (Clone Criteria)
 const cloneCriteria = async (req, res) => {
   try {
-    const { course_id, from_year, to_year } = req.body;
-    if (!course_id || !from_year || !to_year) {
-      return res.status(400).json({ message: 'กรุณาระบุหลักสูตร ปีการศึกษาต้นทาง และปีการศึกษาปลายทาง' });
+    const { course_id, from_course_id, to_course_id, from_year, to_year } = req.body;
+    const sourceCourseId = from_course_id || course_id;
+    const targetCourseId = to_course_id || course_id;
+
+    if (!sourceCourseId || !targetCourseId || !from_year || !to_year) {
+      return res.status(400).json({ message: 'กรุณาระบุหลักสูตรต้นทาง หลักสูตรปลายทาง ปีการศึกษาต้นทาง และปีการศึกษาปลายทาง' });
     }
 
-    const sourceCriteria = await Criteria.find({ course_id, academic_year: from_year });
+    if (String(sourceCourseId) === String(targetCourseId) && String(from_year) === String(to_year)) {
+      return res.status(400).json({ message: 'หลักสูตรและปีการศึกษาต้นทางกับปลายทางต้องไม่ซ้ำกัน' });
+    }
+
+    const sourceCriteria = await Criteria.find({ course_id: sourceCourseId, academic_year: from_year });
     if (sourceCriteria.length === 0) {
-      return res.status(404).json({ message: `ไม่พบเกณฑ์ของปีการศึกษา ${from_year}` });
+      return res.status(404).json({ message: `ไม่พบเกณฑ์ในหลักสูตรต้นทาง ปีการศึกษา ${from_year}` });
     }
 
     let clonedCount = 0;
     for (const item of sourceCriteria) {
-      const exists = await Criteria.findOne({ course_id, academic_year: to_year, criteria_no: item.criteria_no });
+      const exists = await Criteria.findOne({
+        course_id: targetCourseId,
+        academic_year: to_year,
+        criteria_no: item.criteria_no
+      });
       if (!exists) {
         await Criteria.create({
-          course_id,
+          course_id: targetCourseId,
           academic_year: to_year,
           criteria_no: item.criteria_no,
           criteria_name: item.criteria_name,
@@ -138,11 +150,60 @@ const cloneCriteria = async (req, res) => {
       }
     }
 
-    await logAction(req.user._id, 'CLONE_CRITERIA', 'criteria', null, `คัดลอกเกณฑ์ ${clonedCount} รายการ จากปี ${from_year} ไปยัง ${to_year}`, req);
+    await logAction(
+      req.user._id,
+      'CLONE_CRITERIA',
+      'criteria',
+      null,
+      `คัดลอกเกณฑ์ ${clonedCount} รายการ (${from_year} -> ${to_year})`,
+      req
+    );
 
-    res.json({ message: `คัดลอกเกณฑ์เรียบร้อยแล้ว จำนวน ${clonedCount} ข้อ`, count: clonedCount });
+    res.json({ message: `ดึง/คัดลอกเกณฑ์เรียบร้อยแล้ว จำนวน ${clonedCount} ข้อ`, count: clonedCount });
   } catch (error) {
     res.status(500).json({ message: 'เกิดข้อผิดพลาดในการคัดลอกเกณฑ์', error: error.message });
+  }
+};
+
+// 7. นำเข้าเกณฑ์มาตรฐาน AUN-QA Version 4.0 ทั้ง 8 หมวด (53 ข้อ) เข้าสู่หลักสูตรและปีที่เลือก
+const seedStandardCriteria = async (req, res) => {
+  try {
+    const { course_id, academic_year } = req.body;
+    if (!course_id || !academic_year) {
+      return res.status(400).json({ message: 'กรุณาระบุหลักสูตรและปีการศึกษา' });
+    }
+
+    let insertedCount = 0;
+    for (const item of AUNQA_V4_CRITERIA) {
+      const exists = await Criteria.findOne({
+        course_id,
+        academic_year,
+        criteria_no: item.criteria_no
+      });
+      if (!exists) {
+        await Criteria.create({
+          course_id,
+          academic_year,
+          criteria_no: item.criteria_no,
+          criteria_name: item.criteria_name,
+          description: item.description
+        });
+        insertedCount++;
+      }
+    }
+
+    await logAction(
+      req.user._id,
+      'SEED_STANDARD_CRITERIA',
+      'criteria',
+      null,
+      `นำเข้าเกณฑ์มาตรฐาน AUN-QA V4.0 จำนวน ${insertedCount} ข้อ (ปี ${academic_year})`,
+      req
+    );
+
+    res.json({ message: `นำเข้าเกณฑ์มาตรฐาน AUN-QA V4.0 เรียบร้อยแล้ว จำนวน ${insertedCount} ข้อ`, count: insertedCount });
+  } catch (error) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการนำเข้าเกณฑ์มาตรฐาน', error: error.message });
   }
 };
 
@@ -152,5 +213,6 @@ module.exports = {
   createCriteria,
   updateCriteria,
   deleteCriteria,
-  cloneCriteria
+  cloneCriteria,
+  seedStandardCriteria
 };

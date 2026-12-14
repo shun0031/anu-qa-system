@@ -13,7 +13,8 @@ const {
   createCriteria,
   updateCriteria,
   deleteCriteria,
-  cloneCriteria
+  cloneCriteria,
+  seedStandardCriteria
 } = require('../controllers/criteriaController');
 const { auth } = require('../middleware/auth');
 const { allowRoles } = require('../middleware/rbac');
@@ -27,6 +28,7 @@ router.get('/', getCriteria);
 // การเพิ่ม แก้ไข ลบ และคัดลอกเกณฑ์ (เฉพาะผู้ดูแลระบบ)
 router.post('/', allowRoles('ผู้ดูแลระบบ'), createCriteria);
 router.post('/clone', allowRoles('ผู้ดูแลระบบ'), cloneCriteria);
+router.post('/seed-standard', allowRoles('ผู้ดูแลระบบ'), seedStandardCriteria);
 router.put('/:id', allowRoles('ผู้ดูแลระบบ'), updateCriteria);
 router.delete('/:id', allowRoles('ผู้ดูแลระบบ'), deleteCriteria);
 
